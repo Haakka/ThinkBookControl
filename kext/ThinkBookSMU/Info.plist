@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key><string>en</string>
+	<key>CFBundleExecutable</key><string>ThinkBookSMU</string>
+	<key>CFBundleIdentifier</key><string>local.thinkbook.SMUBridge</string>
+	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+	<key>CFBundleName</key><string>ThinkBookSMU</string>
+	<key>CFBundlePackageType</key><string>KEXT</string>
+	<key>CFBundleShortVersionString</key><string>1.1.0</string>
+	<key>CFBundleVersion</key><string>1.1.0</string>
+	<key>IOKitPersonalities</key>
+	<dict>
+		<key>LocalThinkBookSMU</key>
+		<dict>
+			<key>CFBundleIdentifier</key><string>local.thinkbook.SMUBridge</string>
+			<key>IOClass</key><string>LocalThinkBookSMU</string>
+			<key>IOProviderClass</key><string>IOPCIDevice</string>
+			<key>IOPCIMatch</key><string>0x00001022&amp;0x0000ffff</string>
+			<key>IOPCIClassMatch</key><string>0x06000000&amp;0xffffff00</string>
+			<key>IOUserClientClass</key><string>LocalThinkBookSMUClient</string>
+			<key>IOMatchCategory</key><string>LocalThinkBookSMU</string>
+		</dict>
+	</dict>
+	<key>OSBundleLibraries</key>
+	<dict>
+		<key>com.apple.iokit.IOPCIFamily</key><string>1.0.0b1</string>
+		<key>com.apple.kpi.bsd</key><string>12.0.0</string>
+		<key>com.apple.kpi.iokit</key><string>12.0.0</string>
+		<key>com.apple.kpi.libkern</key><string>12.0.0</string>
+		<key>com.apple.kpi.mach</key><string>12.0.0</string>
+	</dict>
+</dict>
+</plist>

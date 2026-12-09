@@ -1,0 +1,4 @@
+module CNvrmTelemetry {
+    header "thinkbook_nvrm_rusd.h"
+    export *
+}

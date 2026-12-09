@@ -1,0 +1,7 @@
+.build/
+build/
+.DS_Store
+kext/ThinkBookSMU/build/
+*.xcuserdata
+undefined/
+scripts/antigravity-guard/

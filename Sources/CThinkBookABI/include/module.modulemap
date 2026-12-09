@@ -1,0 +1,5 @@
+module CThinkBookABI {
+    header "thinkbook_fan_abi.h"
+    header "thinkbook_smu_abi.h"
+    export *
+}
