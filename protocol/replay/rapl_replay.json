@@ -1,0 +1,70 @@
+{
+  "steps" : [
+    {
+      "energyCounter" : 4294967040,
+      "energyUnitExponent" : 10,
+      "label" : "first",
+      "resetBefore" : false,
+      "uptimeNs" : 1000000000
+    },
+    {
+      "energyCounter" : 768,
+      "energyUnitExponent" : 10,
+      "expectedWatts" : 1,
+      "label" : "wraparound-1w",
+      "resetBefore" : false,
+      "uptimeNs" : 2000000000
+    },
+    {
+      "energyCounter" : 1024,
+      "energyUnitExponent" : 10,
+      "label" : "dt-too-short",
+      "resetBefore" : false,
+      "uptimeNs" : 2199999999
+    },
+    {
+      "energyCounter" : 1280,
+      "energyUnitExponent" : 10,
+      "label" : "dt-too-long",
+      "resetBefore" : false,
+      "uptimeNs" : 12200000000
+    },
+    {
+      "energyCounter" : 2304,
+      "energyUnitExponent" : 14,
+      "label" : "exponent-mismatch",
+      "resetBefore" : false,
+      "uptimeNs" : 13200000000
+    },
+    {
+      "energyCounter" : 0,
+      "energyUnitExponent" : 10,
+      "label" : "reseed",
+      "resetBefore" : true,
+      "uptimeNs" : 1000000000
+    },
+    {
+      "energyCounter" : 256000,
+      "energyUnitExponent" : 10,
+      "expectedWatts" : 250,
+      "label" : "max-250w",
+      "resetBefore" : false,
+      "uptimeNs" : 2000000000
+    },
+    {
+      "energyCounter" : 256000,
+      "energyUnitExponent" : 10,
+      "expectedWatts" : 0,
+      "label" : "exact-10s-0w",
+      "resetBefore" : false,
+      "uptimeNs" : 12000000000
+    },
+    {
+      "energyCounter" : 600000,
+      "energyUnitExponent" : 10,
+      "label" : "over-250w-rejected",
+      "resetBefore" : false,
+      "uptimeNs" : 13000000000
+    }
+  ]
+}

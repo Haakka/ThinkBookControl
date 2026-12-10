@@ -172,7 +172,8 @@ public struct CooperativeController: Sendable {
     /// A mode handoff restores the exact profile, including a final step inside the normal deadband.
     public mutating func restoreBaseProfile(_ base: SmuLimits, from applied: SmuLimits, now: Date) -> SmuLimits? {
         var target = base.clamped
-        target.coAll = applied.coAll
+        target.useAllCoreCO(applied.coAll)
+        target.ccdOffsets = applied.ccdOffsets
         target.biosCoTakeover = applied.biosCoTakeover
         return adjustment(toward: target, from: applied.clamped, now: now, exactRestore: true)
     }

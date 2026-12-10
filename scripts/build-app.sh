@@ -4,14 +4,20 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT_DIR"
 
+if ! command -v cargo >/dev/null 2>&1; then
+    export PATH="$HOME/.cargo/bin:$PATH"
+fi
+
 APP_NAME="ThinkBook Control"
 APP_BUNDLE="$ROOT_DIR/build/${APP_NAME}.app"
 CONTENTS_DIR="$APP_BUNDLE/Contents"
 MACOS_DIR="$CONTENTS_DIR/MacOS"
 RESOURCES_DIR="$CONTENTS_DIR/Resources"
+RELEASE_BUNDLE_DIR="$ROOT_DIR/build/release-bundle"
+MANIFEST_PATH="$ROOT_DIR/build/release-manifest.json"
 
-echo "==> Building release binary..."
-swift build -c release
+echo "==> Building pure AppKit release executable..."
+swift build -c release --product ThinkBookControlApp
 BIN_DIR="$(swift build -c release --show-bin-path)"
 EXECUTABLE_SRC="$BIN_DIR/ThinkBookControlApp"
 
@@ -19,6 +25,18 @@ if [[ ! -x "$EXECUTABLE_SRC" ]]; then
     echo "Error: Release executable not found at $EXECUTABLE_SRC" >&2
     exit 1
 fi
+
+echo "==> Building Rust release daemon and CLI (x86_64, macOS >= 15.0)..."
+MACOSX_DEPLOYMENT_TARGET=15.0 cargo build --locked --release \
+    --manifest-path "$ROOT_DIR/rust/Cargo.toml" \
+    --bin thinkbook-controld --bin thinkbook-cli
+RUST_BIN_DIR="${CARGO_TARGET_DIR:-$ROOT_DIR/rust/target}/release"
+for rust_bin in thinkbook-controld thinkbook-cli; do
+    if [[ ! -x "$RUST_BIN_DIR/$rust_bin" ]]; then
+        echo "Error: Rust release binary not found at $RUST_BIN_DIR/$rust_bin" >&2
+        exit 1
+    fi
+done
 
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
@@ -324,4 +342,119 @@ codesign --force --sign - --deep "$APP_BUNDLE"
 echo "==> Verifying signature..."
 codesign --verify --strict "$APP_BUNDLE"
 
-echo "==> Done: $APP_BUNDLE"
+echo "==> Staging and signing Rust release binaries..."
+rm -rf "$RELEASE_BUNDLE_DIR"
+mkdir -p "$RELEASE_BUNDLE_DIR"
+for rust_bin in thinkbook-controld thinkbook-cli; do
+    cp "$RUST_BIN_DIR/$rust_bin" "$RELEASE_BUNDLE_DIR/$rust_bin"
+    chmod 0755 "$RELEASE_BUNDLE_DIR/$rust_bin"
+    codesign --force --sign - "$RELEASE_BUNDLE_DIR/$rust_bin"
+    codesign --verify --strict "$RELEASE_BUNDLE_DIR/$rust_bin"
+done
+
+echo "==> Generating release manifest ($MANIFEST_PATH)..."
+/usr/bin/python3 - "$ROOT_DIR" "$MANIFEST_PATH" << 'PY'
+import datetime
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+
+root_dir = sys.argv[1]
+manifest_path = sys.argv[2]
+
+def sha256_file(path: str) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        while True:
+            chunk = f.read(65536)
+            if not chunk:
+                break
+            h.update(chunk)
+    return h.hexdigest()
+
+def macho_uuid(path: str) -> str:
+    out = subprocess.check_output(["dwarfdump", "--uuid", path], text=True)
+    m = re.search(r"UUID:\s*([0-9A-Fa-f-]+)\s+\(x86_64\)", out)
+    if not m:
+        m = re.search(r"UUID:\s*([0-9A-Fa-f-]+)", out)
+    if not m:
+        raise RuntimeError(f"Failed to read Mach-O UUID for {path}: {out}")
+    return m.group(1).upper()
+
+try:
+    git_head = subprocess.check_output(["git", "-C", root_dir, "rev-parse", "HEAD"], text=True).strip()
+except Exception:
+    git_head = "unknown"
+
+built_at = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+build_id = f"appkit-rust-{datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ')}-{git_head[:8]}"
+
+app_rel = "build/ThinkBook Control.app"
+app_bin_rel = "build/ThinkBook Control.app/Contents/MacOS/ThinkBook Control"
+info_plist_rel = "build/ThinkBook Control.app/Contents/Info.plist"
+daemon_rel = "build/release-bundle/thinkbook-controld"
+cli_rel = "build/release-bundle/thinkbook-cli"
+ryzenadj_rel = "build/ryzenadj"
+
+app_bin_abs = os.path.join(root_dir, app_bin_rel)
+info_plist_abs = os.path.join(root_dir, info_plist_rel)
+daemon_abs = os.path.join(root_dir, daemon_rel)
+cli_abs = os.path.join(root_dir, cli_rel)
+ryzenadj_abs = os.path.join(root_dir, ryzenadj_rel)
+
+manifest = {
+    "schema_version": 1,
+    "build_id": build_id,
+    "built_at": built_at,
+    "git_head": git_head,
+    "frontend": "appkit",
+    "backend": "rust",
+    "deployment_target": "15.0",
+    "arch": "x86_64",
+    "artifacts": {
+        "app_bundle": {
+            "path": app_rel,
+            "executable_path": app_bin_rel,
+            "sha256": sha256_file(app_bin_abs),
+            "info_plist_sha256": sha256_file(info_plist_abs),
+            "macho_uuid": macho_uuid(app_bin_abs),
+            "size_bytes": os.path.getsize(app_bin_abs),
+        },
+        "app_binary": {
+            "path": app_bin_rel,
+            "sha256": sha256_file(app_bin_abs),
+            "macho_uuid": macho_uuid(app_bin_abs),
+            "size_bytes": os.path.getsize(app_bin_abs),
+        },
+        "daemon": {
+            "path": daemon_rel,
+            "sha256": sha256_file(daemon_abs),
+            "macho_uuid": macho_uuid(daemon_abs),
+            "size_bytes": os.path.getsize(daemon_abs),
+        },
+        "cli": {
+            "path": cli_rel,
+            "sha256": sha256_file(cli_abs),
+            "macho_uuid": macho_uuid(cli_abs),
+            "size_bytes": os.path.getsize(cli_abs),
+        },
+    },
+}
+
+if os.path.isfile(ryzenadj_abs):
+    manifest["artifacts"]["ryzenadj"] = {
+        "path": ryzenadj_rel,
+        "sha256": sha256_file(ryzenadj_abs),
+        "macho_uuid": macho_uuid(ryzenadj_abs),
+        "size_bytes": os.path.getsize(ryzenadj_abs),
+    }
+
+with open(manifest_path, "w", encoding="utf-8") as f:
+    json.dump(manifest, f, indent=2)
+    f.write("\n")
+PY
+
+echo "==> Done: $APP_BUNDLE + $RELEASE_BUNDLE_DIR (manifest: $MANIFEST_PATH)"

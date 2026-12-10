@@ -23,7 +23,7 @@ import Testing
         #expect(started)
         machine.passBaseline(.init(co: 0))
         #expect(machine.state.phase == .singleCorePulse)
-        for offset in [-5, -10, -15, -18, -20] {
+        for offset in [-10, -15, -18, -20] {
             #expect(machine.state.candidateCO == offset)
             machine.passSingleCore()
             machine.passCandidate(.init(co: offset))
@@ -38,7 +38,7 @@ import Testing
         #expect(restored.state.status == .recoveredAfterReboot)
         #expect(restored.state.failedCO == -22)
         #expect(restored.state.lastPassedCO == -20)
-        #expect(restored.state.recommendedCO == -17)
+        #expect(restored.state.recommendedCO == -18)
         #expect(restored.state.holdCOAtZero)
         restored.dismiss()
         #expect(restored.state.status == .idle)
@@ -58,15 +58,181 @@ import Testing
         let restarted = machine.start(.quick, bootID: "second")
         #expect(restarted)
         machine.passBaseline(.init(co: 0))
-        for offset in [-10, -15, -20, -25] {
+        let scores: [Double] = [1100, 1140, 1165, 1185, 1200]
+        for (offset, score) in zip(AutoCoProbeMode.quick.candidates, scores) {
             #expect(machine.state.candidateCO == offset)
             machine.passSingleCore()
-            machine.passCandidate(.init(co: offset, allCoreScore: 1200, meanPackagePowerW: 60))
+            machine.passCandidate(.init(co: offset, allCoreScore: score, meanPackagePowerW: 60))
         }
         #expect(machine.state.status == .completed)
         #expect(machine.state.recommendedCO == -20)
         #expect(machine.state.steps.last?.performancePerWatt == 20)
         #expect(machine.state.candidateCO == nil)
+    }
+
+    @Test func testAutoCoStopsAtFirstCandidateWhenThroughputRemainsBelowBaseline() {
+        var machine = AutoCoStateMachine()
+        _ = machine.start(.quick, bootID: "boot")
+        machine.passBaseline(.init(co: 0, allCoreScore: 1000))
+        machine.passSingleCore()
+
+        let result = AutoCoStepResult(co: -10, allCoreScore: 950)
+        #expect(machine.hasThroughputRegression(result))
+        #expect(machine.state.candidateCO == -10)
+        #expect(machine.state.steps.isEmpty)
+        machine.passCandidate(result)
+
+        #expect(machine.state.status == .completed)
+        #expect(machine.state.failedCO == -10)
+        #expect(machine.state.lastPassedCO == 0)
+        #expect(machine.state.recommendedCO == 0)
+        #expect(machine.state.candidateCO == nil)
+        #expect(machine.state.steps == [result])
+        #expect(!machine.state.holdCOAtZero)
+    }
+
+    @Test func testAutoCoDetectsLossAgainstPreviousCandidateAboveBaseline() throws {
+        var machine = AutoCoStateMachine()
+        _ = machine.start(.quick, bootID: "boot")
+        machine.passBaseline(.init(co: 0, allCoreScore: 1000))
+        machine.passSingleCore()
+        machine.passCandidate(.init(co: -10, allCoreScore: 1200))
+        machine.passSingleCore()
+        machine.passCandidate(.init(co: -15, allCoreScore: 1250))
+        machine.passSingleCore()
+        machine.passCandidate(.init(co: -18, allCoreScore: 1170, meanPackagePowerW: 50))
+
+        let saved = try IPCWire.encoder().encode(machine.state)
+        let restored = try IPCWire.decoder().decode(AutoCoProbeState.self, from: saved)
+        #expect(restored.status == .completed)
+        #expect(restored.failedCO == -18)
+        #expect(restored.lastPassedCO == -15)
+        #expect(restored.recommendedCO == -13)
+        #expect(restored.steps.last?.performancePerWatt == 23.4)
+    }
+
+    @Test func testAutoCoContinuesWhenThroughputRecoversOnRetest() {
+        var machine = AutoCoStateMachine()
+        _ = machine.start(.quick, bootID: "boot")
+        machine.passBaseline(.init(co: 0, allCoreScore: 1000))
+        machine.passSingleCore()
+
+        #expect(machine.hasThroughputRegression(.init(co: -10, allCoreScore: 920)))
+        let retest = AutoCoStepResult(co: -10, allCoreScore: 951)
+        machine.passCandidate(retest)
+
+        #expect(machine.state.status == .running)
+        #expect(machine.state.failedCO == nil)
+        #expect(machine.state.lastPassedCO == -10)
+        #expect(machine.state.candidateCO == -15)
+        #expect(machine.state.steps == [retest])
+    }
+
+    @Test func testPerCcdProbeResetsBaselineAndCarriesOnlyItsOwnRecommendation() {
+        var machine = AutoCoStateMachine()
+        _ = machine.start(.quick, bootID: "boot", perCcd: true)
+        #expect(machine.state.ccd == .ccd0)
+        #expect(machine.state.ccd?.offsets(for: -10) == .init(ccd0: -10, ccd1: 0))
+        machine.passBaseline(.init(co: 0, allCoreScore: 1000))
+        machine.passSingleCore()
+        machine.passCandidate(.init(co: -10, allCoreScore: 1040))
+        machine.passSingleCore()
+        machine.passCandidate(.init(co: -15, allCoreScore: 970))
+
+        #expect(machine.state.ccd == .ccd1)
+        #expect(machine.state.phase == .baseline)
+        #expect(machine.state.completedCcd0?.failedCO == -15)
+        #expect(machine.state.completedCcd0?.recommendedCO == -8)
+        #expect(machine.state.baseline == nil)
+        #expect(machine.state.lastPassedCO == 0)
+        #expect(machine.state.ccd?.offsets(for: -10) == .init(ccd0: 0, ccd1: -10))
+
+        machine.passBaseline(.init(co: 0, allCoreScore: 980))
+        let ccd1Scores: [Double] = [1000, 1020, 1030, 1040, 1041]
+        for (offset, score) in zip(AutoCoProbeMode.quick.candidates, ccd1Scores) {
+            machine.passSingleCore()
+            machine.passCandidate(.init(co: offset, allCoreScore: score))
+        }
+        #expect(machine.state.status == .completed)
+        #expect(machine.state.recommendedCO == nil)
+        // CCD1 flattened between -20 and -22 (<0.25% gain), so it recommends -18 instead of -20.
+        #expect(machine.state.recommendedCcdOffsets == .init(ccd0: -8, ccd1: -18))
+    }
+
+    @Test func testPerCcdProbeCanRecoverFromSerializedSecondStage() throws {
+        var machine = AutoCoStateMachine()
+        _ = machine.start(.quick, bootID: "first", perCcd: true)
+        machine.passBaseline(.init(co: 0, allCoreScore: 1000))
+        machine.passSingleCore()
+        machine.passCandidate(.init(co: -10, allCoreScore: 1050))
+        machine.passSingleCore()
+        machine.passCandidate(.init(co: -15, allCoreScore: 950))
+        machine.passBaseline(.init(co: 0, allCoreScore: 950))
+
+        let bytes = try IPCWire.encoder().encode(machine.state)
+        var restored = try AutoCoStateMachine(state: IPCWire.decoder().decode(AutoCoProbeState.self, from: bytes))
+        let recovered = restored.recoverAfterReboot(bootID: "second")
+        #expect(recovered)
+        #expect(restored.state.holdCOAtZero)
+        #expect(restored.state.ccd == .ccd1)
+        #expect(restored.state.failedCO == -10)
+        #expect(restored.state.recommendedCcdOffsets == .init(ccd0: -8, ccd1: 0))
+    }
+
+    @Test func testAutoTuningRecommenderMatchesEmpiricalFmaxAndClockStretching() {
+        let baseCcd = CpuCcdOffsets(ccd0: -20, ccd1: -18)
+
+        // eco 25W with Clock Stretching at 5450 MHz -> falls back to -15/-15 and caps at 4750 MHz
+        let ecoPoints: [AutoFmaxPointResult] = [
+            .init(mhz: 4500, singleCoreScore: 24541, singleCorePeakTempC: 67, singleCorePowerW: 25.2, allCoreScore: 305084, allCoreMeanTempC: 67, allCorePowerW: 25.1, allCoreFanRPM: 2100),
+            .init(mhz: 4750, singleCoreScore: 24426, singleCorePeakTempC: 67, singleCorePowerW: 25.1, allCoreScore: 304707, allCoreMeanTempC: 67, allCorePowerW: 25.1, allCoreFanRPM: 2100),
+            .init(mhz: 5000, singleCoreScore: 24899, singleCorePeakTempC: 67, singleCorePowerW: 25.2, allCoreScore: 302044, allCoreMeanTempC: 67, allCorePowerW: 25.1, allCoreFanRPM: 2100),
+            .init(mhz: 5250, singleCoreScore: 24749, singleCorePeakTempC: 67, singleCorePowerW: 25.2, allCoreScore: 298429, allCoreMeanTempC: 67, allCorePowerW: 25.1, allCoreFanRPM: 2100),
+            .init(mhz: 5450, singleCoreScore: 18739, singleCorePeakTempC: 68, singleCorePowerW: 25.2, allCoreScore: 262702, allCoreMeanTempC: 67.2, allCorePowerW: 25.1, allCoreFanRPM: 2100),
+        ]
+        let ecoRec = AutoTuningRecommender.recommend(
+            target: .init(profileID: "eco", profileName: "省电", stapmW: 25),
+            points: ecoPoints, baseCO: nil, baseCcdOffsets: baseCcd
+        )
+        #expect(ecoRec.clockStretchingDetected)
+        #expect(ecoRec.recommendedCcdOffsets == .init(ccd0: -15, ccd1: -15))
+        #expect(ecoRec.recommendedBoostLimitMHz == 4500 || ecoRec.recommendedBoostLimitMHz == 4750)
+        #expect(ecoRec.fmaxPoints.last?.clockStretched == true)
+
+        // smart 60W -> 5250 MHz stops before +13.4W / +4.5C wall at 5450 MHz
+        let smartPoints: [AutoFmaxPointResult] = [
+            .init(mhz: 4500, singleCoreScore: 30095, singleCorePeakTempC: 75, singleCorePowerW: 33.3, allCoreScore: 912344, allCoreMeanTempC: 70.7, allCorePowerW: 60.3, allCoreFanRPM: 3130),
+            .init(mhz: 4750, singleCoreScore: 31790, singleCorePeakTempC: 71, singleCorePowerW: 34.9, allCoreScore: 957584, allCoreMeanTempC: 74.8, allCorePowerW: 70.8, allCoreFanRPM: 3285),
+            .init(mhz: 5000, singleCoreScore: 33629, singleCorePeakTempC: 74, singleCorePowerW: 39.0, allCoreScore: 964555, allCoreMeanTempC: 75.3, allCorePowerW: 69.9, allCoreFanRPM: 3350),
+            .init(mhz: 5250, singleCoreScore: 34954, singleCorePeakTempC: 74, singleCorePowerW: 48.1, allCoreScore: 966921, allCoreMeanTempC: 75.2, allCorePowerW: 69.9, allCoreFanRPM: 3400),
+            .init(mhz: 5450, singleCoreScore: 36476, singleCorePeakTempC: 78, singleCorePowerW: 61.5, allCoreScore: 966778, allCoreMeanTempC: 75.3, allCorePowerW: 69.9, allCoreFanRPM: 3445),
+        ]
+        let smartRec = AutoTuningRecommender.recommend(
+            target: .init(profileID: "smart", profileName: "智能", stapmW: 60),
+            points: smartPoints, baseCO: nil, baseCcdOffsets: baseCcd
+        )
+        #expect(!smartRec.clockStretchingDetected)
+        #expect(smartRec.recommendedCcdOffsets == baseCcd)
+        #expect(smartRec.recommendedBoostLimitMHz == 5250)
+
+        // beast 85W cool at 81.3C -> firmware control (nil)
+        let beastPoints: [AutoFmaxPointResult] = [
+            .init(mhz: 5000, singleCoreScore: 33421, singleCorePeakTempC: 69, singleCorePowerW: 36.9, allCoreScore: 1015470, allCoreMeanTempC: 73.9, allCorePowerW: 83.2, allCoreFanRPM: 4023),
+            .init(mhz: 5250, singleCoreScore: 35171, singleCorePeakTempC: 74, singleCorePowerW: 45.7, allCoreScore: 1050226, allCoreMeanTempC: 81.5, allCorePowerW: 100.4, allCoreFanRPM: 4637),
+            .init(mhz: 5450, singleCoreScore: 36724, singleCorePeakTempC: 79, singleCorePowerW: 59.5, allCoreScore: 1051563, allCoreMeanTempC: 81.3, allCorePowerW: 99.8, allCoreFanRPM: 4650),
+        ]
+        let beastRec = AutoTuningRecommender.recommend(
+            target: .init(profileID: "beast", profileName: "野兽", stapmW: 85),
+            points: beastPoints, baseCO: nil, baseCcdOffsets: baseCcd
+        )
+        #expect(beastRec.recommendedBoostLimitMHz == nil)
+    }
+
+    @Test func testSmuCapabilitySupportFlagExcludesUnknownAndUnsupported() {
+        #expect(!SmuCapability.unknown.isSupported)
+        #expect(!SmuCapability.unsupported.isSupported)
+        #expect(SmuCapability.readable.isSupported)
+        #expect(SmuCapability.verified.isSupported)
     }
 
     @Test func testProfilesAndDefaultsMatchRequestedScenarios() throws {
@@ -86,6 +252,51 @@ import Testing
         #expect(decoded.coAll == -25)
         decoded.coAll = 42
         #expect(decoded.coAll == 0)
+    }
+
+    @Test func testCcdOffsetsKeepAConservativeLegacyFallbackAndRequireTrials() throws {
+        let allCore = try #require(ScenarioProfile.office.cpuTuning)
+        var perCcd = allCore
+        perCcd.ccdOffsets = .init(ccd0: -35, ccd1: -9)
+        #expect(perCcd.ccdOffsets == .init(ccd0: -25, ccd1: -9))
+        #expect(perCcd.coAll == -9)
+        #expect(perCcd.requiresCurveTrial(comparedWith: allCore))
+        #expect(allCore.requiresCurveTrial(comparedWith: perCcd))
+
+        let encoded = try IPCWire.encoder().encode(perCcd)
+        #expect(try IPCWire.decoder().decode(CpuTuningConfig.self, from: encoded) == perCcd)
+        perCcd.useAllCoreCO(0)
+        #expect(perCcd.ccdOffsets == nil)
+        #expect(perCcd.coAll == 0)
+    }
+
+    @Test func testFmaxRecommendationsAreSeparateFromSavedProfileLimits() {
+        #expect(ScenarioProfile.eco.boostRecommendation == .limit(4750))
+        #expect(ScenarioProfile.office.boostRecommendation == .limit(5000))
+        #expect(ScenarioProfile.smart.boostRecommendation == .limit(5250))
+        #expect(ScenarioProfile.beast.boostRecommendation == .firmware)
+        #expect(ScenarioProfile.auto.boostRecommendation == nil)
+        #expect(ScenarioProfile.builtIns.allSatisfy { $0.cpuTuning?.boostLimitMHz == nil })
+
+        var custom = ScenarioProfile.smart
+        custom.id = "my-profile"
+        custom.cpuTuning?.boostLimitMHz = 4900
+        #expect(custom.boostRecommendation == nil)
+        #expect(custom.cpuTuning?.boostLimitMHz == 4900)
+    }
+
+    @Test func testChangingAnOfflineCcdCurveIsComparedAgainstTheAppliedFallback() {
+        var saved = CpuTuningConfig(stapmW: 25, slowW: 35, fastW: 45, tctlC: 72, coAll: -10)
+        saved.ccdOffsets = .init(ccd0: -20, ccd1: -18)
+        var draft = saved
+        draft.ccdOffsets = .init(ccd0: -19, ccd1: -17)
+        var fallback = saved
+        fallback.useAllCoreCO(-10)
+
+        #expect(!draft.requiresCurveTrial(comparedWith: saved, applied: saved))
+        #expect(draft.requiresCurveTrial(comparedWith: saved, applied: fallback))
+        #expect(draft.requiresCurveTrial(comparedWith: saved, applied: nil))
+        #expect(!saved.requiresCurveTrial(comparedWith: saved, applied: fallback))
     }
 
     @Test func testJSONRPCRoundTripForRequestsResponseErrorAndTelemetryEvent() throws {

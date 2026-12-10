@@ -1,0 +1,286 @@
+{
+  "commands" : [
+    {
+      "allowsLegacyFallback" : false,
+      "argv" : [
+        "--help"
+      ],
+      "expectedExitCode" : 0,
+      "notes" : "Prints usage and exits 0",
+      "requiresLiveDaemon" : false
+    },
+    {
+      "allowsLegacyFallback" : true,
+      "argv" : [
+        "status"
+      ],
+      "expectedExitCode" : 0,
+      "method" : "getStatus",
+      "notes" : "Falls back to legacy status file on POSIX socket error",
+      "requiresLiveDaemon" : false
+    },
+    {
+      "allowsLegacyFallback" : false,
+      "argv" : [
+        "status",
+        "--live"
+      ],
+      "expectedExitCode" : 0,
+      "method" : "getStatus",
+      "notes" : "Must NOT fall back to legacy file",
+      "requiresLiveDaemon" : true
+    },
+    {
+      "allowsLegacyFallback" : false,
+      "argv" : [
+        "json"
+      ],
+      "expectedExitCode" : 0,
+      "method" : "getStatus",
+      "notes" : "Pretty-printed sorted-keys TelemetrySnapshot JSON",
+      "requiresLiveDaemon" : true
+    },
+    {
+      "allowsLegacyFallback" : false,
+      "argv" : [
+        "cpu-tuning-readback"
+      ],
+      "expectedExitCode" : 0,
+      "method" : "getCpuTuningReadback",
+      "notes" : "Pretty-printed sorted-keys CpuTuningReadback JSON",
+      "requiresLiveDaemon" : true
+    },
+    {
+      "allowsLegacyFallback" : false,
+      "argv" : [
+        "quiet"
+      ],
+      "expectedExitCode" : 0,
+      "method" : "setProfile",
+      "notes" : "Alias -> profileID=eco",
+      "requiresLiveDaemon" : true
+    },
+    {
+      "allowsLegacyFallback" : false,
+      "argv" : [
+        "balanced"
+      ],
+      "expectedExitCode" : 0,
+      "method" : "setProfile",
+      "notes" : "Alias -> profileID=smart",
+      "requiresLiveDaemon" : true
+    },
+    {
+      "allowsLegacyFallback" : false,
+      "argv" : [
+        "performance"
+      ],
+      "expectedExitCode" : 0,
+      "method" : "setProfile",
+      "notes" : "Alias -> profileID=beast",
+      "requiresLiveDaemon" : true
+    },
+    {
+      "allowsLegacyFallback" : false,
+      "argv" : [
+        "auto"
+      ],
+      "expectedExitCode" : 0,
+      "method" : "releaseAutoEC",
+      "notes" : "Releases fan lease to factory EC",
+      "requiresLiveDaemon" : true
+    },
+    {
+      "allowsLegacyFallback" : false,
+      "argv" : [
+        "blast",
+        "45"
+      ],
+      "expectedExitCode" : 0,
+      "method" : "triggerTurboBlast",
+      "notes" : "Triggers turbo blast for 45s",
+      "requiresLiveDaemon" : true
+    },
+    {
+      "allowsLegacyFallback" : false,
+      "argv" : [
+        "blast",
+        "0"
+      ],
+      "expectedExitCode" : 2,
+      "notes" : "Non-positive seconds yields -32602 -> exit 2",
+      "requiresLiveDaemon" : false
+    },
+    {
+      "allowsLegacyFallback" : false,
+      "argv" : [
+        "manual",
+        "2800",
+        "3000",
+        "60"
+      ],
+      "expectedExitCode" : 0,
+      "method" : "setManualFan",
+      "notes" : "Manual fan override",
+      "requiresLiveDaemon" : true
+    },
+    {
+      "allowsLegacyFallback" : false,
+      "argv" : [
+        "co-all",
+        "-15"
+      ],
+      "expectedExitCode" : 0,
+      "method" : "applyCpuTuning",
+      "notes" : "Fetches getStatus then calls applyCpuTuning",
+      "requiresLiveDaemon" : true
+    },
+    {
+      "allowsLegacyFallback" : false,
+      "argv" : [
+        "co-ccd",
+        "-20",
+        "-18"
+      ],
+      "expectedExitCode" : 0,
+      "method" : "applyCpuTuning",
+      "notes" : "Fetches getStatus then sets ccdOffsets",
+      "requiresLiveDaemon" : true
+    },
+    {
+      "allowsLegacyFallback" : false,
+      "argv" : [
+        "co-all",
+        "-30"
+      ],
+      "expectedExitCode" : 2,
+      "notes" : "Out-of-range CO yields exit 2",
+      "requiresLiveDaemon" : false
+    },
+    {
+      "allowsLegacyFallback" : false,
+      "argv" : [
+        "co-trial",
+        "confirm"
+      ],
+      "expectedExitCode" : 0,
+      "method" : "confirmTrialMode",
+      "notes" : "Confirms active trial",
+      "requiresLiveDaemon" : true
+    },
+    {
+      "allowsLegacyFallback" : false,
+      "argv" : [
+        "co-trial",
+        "cancel"
+      ],
+      "expectedExitCode" : 0,
+      "method" : "cancelTrialMode",
+      "notes" : "Cancels active trial",
+      "requiresLiveDaemon" : true
+    },
+    {
+      "allowsLegacyFallback" : false,
+      "argv" : [
+        "fmax",
+        "apply-preset"
+      ],
+      "expectedExitCode" : 0,
+      "method" : "setCpuBoostLimit",
+      "notes" : "Reads active profile recommendation then sets Fmax",
+      "requiresLiveDaemon" : true
+    },
+    {
+      "allowsLegacyFallback" : false,
+      "argv" : [
+        "fmax",
+        "off"
+      ],
+      "expectedExitCode" : 0,
+      "method" : "setCpuBoostLimit",
+      "notes" : "enabled=false",
+      "requiresLiveDaemon" : true
+    },
+    {
+      "allowsLegacyFallback" : false,
+      "argv" : [
+        "fmax",
+        "test",
+        "5000"
+      ],
+      "expectedExitCode" : 0,
+      "method" : "testCpuBoostLimit",
+      "notes" : "Tests 5000 MHz and restores prior",
+      "requiresLiveDaemon" : true
+    },
+    {
+      "allowsLegacyFallback" : false,
+      "argv" : [
+        "fmax",
+        "3500"
+      ],
+      "expectedExitCode" : 2,
+      "notes" : "Out-of-range Fmax yields exit 2",
+      "requiresLiveDaemon" : false
+    },
+    {
+      "allowsLegacyFallback" : false,
+      "argv" : [
+        "coop",
+        "gpu"
+      ],
+      "expectedExitCode" : 0,
+      "method" : "setCooperativeConfig",
+      "notes" : "Sets policy=gpuPriority",
+      "requiresLiveDaemon" : true
+    },
+    {
+      "allowsLegacyFallback" : false,
+      "argv" : [
+        "co-probe",
+        "apply-all"
+      ],
+      "expectedExitCode" : 0,
+      "method" : "applyAutoCoRecommendation",
+      "notes" : "applyAllProfiles=true",
+      "requiresLiveDaemon" : true
+    },
+    {
+      "allowsLegacyFallback" : false,
+      "argv" : [
+        "clear-fault"
+      ],
+      "expectedExitCode" : 0,
+      "method" : "clearFaultLatch",
+      "notes" : "Clears fault latch",
+      "requiresLiveDaemon" : true
+    },
+    {
+      "allowsLegacyFallback" : false,
+      "argv" : [
+        "unknown-cmd"
+      ],
+      "expectedExitCode" : 2,
+      "notes" : "Invalid args -> exit 2",
+      "requiresLiveDaemon" : false
+    }
+  ],
+  "exitCodes" : {
+    "failure" : 1,
+    "invalid_args" : 2,
+    "ok" : 0
+  },
+  "legacyStatusPath" : "/tmp/thinkbook-thermald-status.json",
+  "profileAliases" : {
+    "active" : "smart",
+    "balanced" : "smart",
+    "beast" : "beast",
+    "eco" : "eco",
+    "office" : "office",
+    "perf" : "beast",
+    "performance" : "beast",
+    "quiet" : "eco",
+    "smart" : "smart"
+  },
+  "usage" : "Usage: thinkbook-cli [status [--live] | json | eco | quiet | office | smart | balanced | active |\n                      beast | perf | performance | auto | blast [sec] |\n                      manual <f1> <f2> [sec] | co-probe [quick | deep | status | apply | apply-all | cancel] | cpu-tuning-readback |\n                      co-all <offset> | co-ccd <ccd0> <ccd1> | co-trial [status | confirm | cancel] |\n                      fmax [status | apply-preset | off | <MHz> | test <MHz>] |\n                      coop [status | on | off | balanced | gpu | cpu | skin] | clear-fault]"
+}

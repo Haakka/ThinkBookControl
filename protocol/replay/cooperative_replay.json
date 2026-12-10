@@ -1,0 +1,2036 @@
+{
+  "steps" : [
+    {
+      "expected" : {
+        "feedforwardRPM" : {
+          "fan1" : 0,
+          "fan2" : 0
+        },
+        "shouldRestoreBaseProfile" : false,
+        "status" : {
+          "baseCpuStapmW" : 55,
+          "combinedPowerW" : 28,
+          "cpuPowerShiftW" : 0,
+          "cpuTempSlopeCPerSec" : 0,
+          "enabled" : false,
+          "fan1FeedforwardRPM" : 0,
+          "fan2FeedforwardRPM" : 0,
+          "gpuPowerFeedforwardRPM" : 0,
+          "gpuTempSlopeCPerSec" : 0,
+          "gpuThermalPressure" : 0,
+          "policy" : "balanced",
+          "reason" : "协作模式未启用",
+          "regime" : "disabled",
+          "skinThermalPressure" : 0,
+          "smuAdjustmentCount" : 0
+        }
+      },
+      "input" : {
+        "allowSmuWrite" : true,
+        "autoCoBusy" : false,
+        "config" : {
+          "enabled" : false,
+          "maxFanFeedforwardRPM" : 600,
+          "minCpuStapmW" : 25,
+          "policy" : "balanced",
+          "skinTempTargetC" : 46
+        },
+        "cpuPackagePowerW" : 18,
+        "ecCpuC" : 60,
+        "ecCpuSkinC" : 39,
+        "ecCrossSplW" : 45,
+        "effectiveGpuC" : 55,
+        "gpuPState" : 8,
+        "gpuPowerAvgW" : 10,
+        "gpuPowerFresh" : true,
+        "gpuPowerLimitW" : 115,
+        "gpuPowerSampleAt" : 0,
+        "gpuPowerW" : 10,
+        "gpuThrottleReasons" : 0,
+        "gpuUtilPct" : 5,
+        "isEmergency" : false,
+        "isManualFan" : false,
+        "isTurboBlast" : false,
+        "label" : "disabled",
+        "nowMs" : 1765320000000,
+        "observeOnly" : false,
+        "powerSource" : "ac",
+        "profile" : {
+          "batteryHz" : 240,
+          "cpuCurve" : [
+            {
+              "rpm" : 1900,
+              "tempC" : 50
+            },
+            {
+              "rpm" : 2300,
+              "tempC" : 60
+            },
+            {
+              "rpm" : 2900,
+              "tempC" : 70
+            },
+            {
+              "rpm" : 3500,
+              "tempC" : 78
+            },
+            {
+              "rpm" : 4100,
+              "tempC" : 85
+            },
+            {
+              "rpm" : 4700,
+              "tempC" : 91
+            },
+            {
+              "rpm" : 5500,
+              "tempC" : 96
+            }
+          ],
+          "cpuTuning" : {
+            "biosCoTakeover" : false,
+            "coAll" : -15,
+            "fastW" : 75,
+            "slowW" : 65,
+            "stapmW" : 55,
+            "tctlC" : 82
+          },
+          "gpuCurve" : [
+            {
+              "rpm" : 1900,
+              "tempC" : 45
+            },
+            {
+              "rpm" : 2400,
+              "tempC" : 55
+            },
+            {
+              "rpm" : 3000,
+              "tempC" : 63
+            },
+            {
+              "rpm" : 3600,
+              "tempC" : 70
+            },
+            {
+              "rpm" : 4200,
+              "tempC" : 76
+            },
+            {
+              "rpm" : 4800,
+              "tempC" : 83
+            },
+            {
+              "rpm" : 5500,
+              "tempC" : 90
+            }
+          ],
+          "id" : "smart",
+          "name" : "智能",
+          "smoothing" : {
+            "cpuFanIndex" : 0,
+            "emergencyTempC" : 96,
+            "fallDelaySec" : 10,
+            "hysteresisC" : 3,
+            "maxRampDownRPMPerSec" : 100,
+            "maxRampUpRPMPerSec" : 600,
+            "sharedHeatsinkDeltaRPM" : 600,
+            "staleTimeoutSec" : 3,
+            "startupFreshSamples" : 3,
+            "tachMismatchRPM" : 800,
+            "tachMismatchSec" : 5,
+            "tachSpinupGraceSec" : 6
+          }
+        },
+        "recordSmuApplyAfterStep" : false,
+        "smuInhibited" : false,
+        "smuTrialActive" : false
+      }
+    },
+    {
+      "expected" : {
+        "feedforwardRPM" : {
+          "fan1" : 0,
+          "fan2" : 0
+        },
+        "shouldRestoreBaseProfile" : false,
+        "status" : {
+          "baseCpuStapmW" : 55,
+          "combinedPowerBudgetW" : 152.75,
+          "combinedPowerHeadroomW" : 124.75,
+          "combinedPowerW" : 28,
+          "cpuPowerShiftW" : 0,
+          "cpuTempSlopeCPerSec" : 0,
+          "enabled" : true,
+          "fan1FeedforwardRPM" : 0,
+          "fan2FeedforwardRPM" : 0,
+          "gpuControlSource" : "power",
+          "gpuPowerFeedforwardRPM" : 0,
+          "gpuTempSlopeCPerSec" : 0,
+          "gpuThermalPressure" : 0,
+          "policy" : "balanced",
+          "reason" : "负载较轻，使用场景默认功耗",
+          "regime" : "idle",
+          "skinThermalPressure" : 0,
+          "smuAdjustmentCount" : 0,
+          "targetCpuFastW" : 75,
+          "targetCpuSlowW" : 65,
+          "targetCpuStapmW" : 55,
+          "targetCpuTctlC" : 82
+        }
+      },
+      "input" : {
+        "allowSmuWrite" : true,
+        "autoCoBusy" : false,
+        "config" : {
+          "enabled" : true,
+          "maxFanFeedforwardRPM" : 600,
+          "minCpuStapmW" : 25,
+          "policy" : "balanced",
+          "skinTempTargetC" : 46
+        },
+        "cpuPackagePowerW" : 18,
+        "ecCpuC" : 60,
+        "ecCpuSkinC" : 39,
+        "ecCrossSplW" : 45,
+        "effectiveGpuC" : 55,
+        "gpuPState" : 8,
+        "gpuPowerAvgW" : 10,
+        "gpuPowerFresh" : true,
+        "gpuPowerLimitW" : 115,
+        "gpuPowerSampleAt" : 1,
+        "gpuPowerW" : 10,
+        "gpuThrottleReasons" : 0,
+        "gpuUtilPct" : 5,
+        "isEmergency" : false,
+        "isManualFan" : false,
+        "isTurboBlast" : false,
+        "label" : "ac-idle",
+        "nowMs" : 1765320001000,
+        "observeOnly" : false,
+        "powerSource" : "ac",
+        "profile" : {
+          "batteryHz" : 240,
+          "cpuCurve" : [
+            {
+              "rpm" : 1900,
+              "tempC" : 50
+            },
+            {
+              "rpm" : 2300,
+              "tempC" : 60
+            },
+            {
+              "rpm" : 2900,
+              "tempC" : 70
+            },
+            {
+              "rpm" : 3500,
+              "tempC" : 78
+            },
+            {
+              "rpm" : 4100,
+              "tempC" : 85
+            },
+            {
+              "rpm" : 4700,
+              "tempC" : 91
+            },
+            {
+              "rpm" : 5500,
+              "tempC" : 96
+            }
+          ],
+          "cpuTuning" : {
+            "biosCoTakeover" : false,
+            "coAll" : -15,
+            "fastW" : 75,
+            "slowW" : 65,
+            "stapmW" : 55,
+            "tctlC" : 82
+          },
+          "gpuCurve" : [
+            {
+              "rpm" : 1900,
+              "tempC" : 45
+            },
+            {
+              "rpm" : 2400,
+              "tempC" : 55
+            },
+            {
+              "rpm" : 3000,
+              "tempC" : 63
+            },
+            {
+              "rpm" : 3600,
+              "tempC" : 70
+            },
+            {
+              "rpm" : 4200,
+              "tempC" : 76
+            },
+            {
+              "rpm" : 4800,
+              "tempC" : 83
+            },
+            {
+              "rpm" : 5500,
+              "tempC" : 90
+            }
+          ],
+          "id" : "smart",
+          "name" : "智能",
+          "smoothing" : {
+            "cpuFanIndex" : 0,
+            "emergencyTempC" : 96,
+            "fallDelaySec" : 10,
+            "hysteresisC" : 3,
+            "maxRampDownRPMPerSec" : 100,
+            "maxRampUpRPMPerSec" : 600,
+            "sharedHeatsinkDeltaRPM" : 600,
+            "staleTimeoutSec" : 3,
+            "startupFreshSamples" : 3,
+            "tachMismatchRPM" : 800,
+            "tachMismatchSec" : 5,
+            "tachSpinupGraceSec" : 6
+          }
+        },
+        "recordSmuApplyAfterStep" : false,
+        "smuInhibited" : false,
+        "smuTrialActive" : false
+      }
+    },
+    {
+      "expected" : {
+        "feedforwardRPM" : {
+          "fan1" : 66,
+          "fan2" : 40
+        },
+        "shouldRestoreBaseProfile" : false,
+        "status" : {
+          "baseCpuStapmW" : 55,
+          "combinedPowerBudgetW" : 152.75,
+          "combinedPowerHeadroomW" : 94.75,
+          "combinedPowerW" : 58,
+          "cpuPowerShiftW" : 0,
+          "cpuTempSlopeCPerSec" : 2.8,
+          "enabled" : true,
+          "fan1FeedforwardRPM" : 66,
+          "fan2FeedforwardRPM" : 40,
+          "gpuControlSource" : "power",
+          "gpuPowerFeedforwardRPM" : 0,
+          "gpuTempSlopeCPerSec" : 0,
+          "gpuThermalPressure" : 0,
+          "policy" : "balanced",
+          "reason" : "CPU 重载，优先保留 CPU 功耗",
+          "regime" : "cpuHeavy",
+          "skinThermalPressure" : 0,
+          "smuAdjustmentCount" : 0,
+          "targetCpuFastW" : 75,
+          "targetCpuSlowW" : 65,
+          "targetCpuStapmW" : 55,
+          "targetCpuTctlC" : 82
+        }
+      },
+      "input" : {
+        "allowSmuWrite" : true,
+        "autoCoBusy" : false,
+        "config" : {
+          "enabled" : true,
+          "maxFanFeedforwardRPM" : 600,
+          "minCpuStapmW" : 25,
+          "policy" : "balanced",
+          "skinTempTargetC" : 46
+        },
+        "cpuPackagePowerW" : 48,
+        "ecCpuC" : 74,
+        "ecCpuSkinC" : 39,
+        "ecCrossSplW" : 45,
+        "effectiveGpuC" : 55,
+        "gpuPState" : 8,
+        "gpuPowerAvgW" : 10,
+        "gpuPowerFresh" : true,
+        "gpuPowerLimitW" : 115,
+        "gpuPowerSampleAt" : 6,
+        "gpuPowerW" : 10,
+        "gpuThrottleReasons" : 0,
+        "gpuUtilPct" : 5,
+        "isEmergency" : false,
+        "isManualFan" : false,
+        "isTurboBlast" : false,
+        "label" : "ac-cpu-heavy",
+        "nowMs" : 1765320006000,
+        "observeOnly" : false,
+        "powerSource" : "ac",
+        "profile" : {
+          "batteryHz" : 240,
+          "cpuCurve" : [
+            {
+              "rpm" : 1900,
+              "tempC" : 50
+            },
+            {
+              "rpm" : 2300,
+              "tempC" : 60
+            },
+            {
+              "rpm" : 2900,
+              "tempC" : 70
+            },
+            {
+              "rpm" : 3500,
+              "tempC" : 78
+            },
+            {
+              "rpm" : 4100,
+              "tempC" : 85
+            },
+            {
+              "rpm" : 4700,
+              "tempC" : 91
+            },
+            {
+              "rpm" : 5500,
+              "tempC" : 96
+            }
+          ],
+          "cpuTuning" : {
+            "biosCoTakeover" : false,
+            "coAll" : -15,
+            "fastW" : 75,
+            "slowW" : 65,
+            "stapmW" : 55,
+            "tctlC" : 82
+          },
+          "gpuCurve" : [
+            {
+              "rpm" : 1900,
+              "tempC" : 45
+            },
+            {
+              "rpm" : 2400,
+              "tempC" : 55
+            },
+            {
+              "rpm" : 3000,
+              "tempC" : 63
+            },
+            {
+              "rpm" : 3600,
+              "tempC" : 70
+            },
+            {
+              "rpm" : 4200,
+              "tempC" : 76
+            },
+            {
+              "rpm" : 4800,
+              "tempC" : 83
+            },
+            {
+              "rpm" : 5500,
+              "tempC" : 90
+            }
+          ],
+          "id" : "smart",
+          "name" : "智能",
+          "smoothing" : {
+            "cpuFanIndex" : 0,
+            "emergencyTempC" : 96,
+            "fallDelaySec" : 10,
+            "hysteresisC" : 3,
+            "maxRampDownRPMPerSec" : 100,
+            "maxRampUpRPMPerSec" : 600,
+            "sharedHeatsinkDeltaRPM" : 600,
+            "staleTimeoutSec" : 3,
+            "startupFreshSamples" : 3,
+            "tachMismatchRPM" : 800,
+            "tachMismatchSec" : 5,
+            "tachSpinupGraceSec" : 6
+          }
+        },
+        "recordSmuApplyAfterStep" : false,
+        "smuInhibited" : false,
+        "smuTrialActive" : false
+      }
+    },
+    {
+      "expected" : {
+        "feedforwardRPM" : {
+          "fan1" : 440,
+          "fan2" : 628
+        },
+        "recommendedSmuLimits" : {
+          "biosCoTakeover" : false,
+          "coAll" : -15,
+          "fastW" : 64,
+          "slowW" : 56,
+          "stapmW" : 47,
+          "tctlC" : 82
+        },
+        "sharedHeatsinkDeltaOverrideRPM" : 300,
+        "shouldRestoreBaseProfile" : false,
+        "status" : {
+          "baseCpuStapmW" : 55,
+          "combinedPowerBudgetW" : 152.75,
+          "combinedPowerHeadroomW" : 8.75,
+          "combinedPowerW" : 144,
+          "cpuPowerShiftW" : -8,
+          "cpuTempSlopeCPerSec" : 0.8333333333333334,
+          "effectiveSharedDeltaRPM" : 300,
+          "enabled" : true,
+          "fan1FeedforwardRPM" : 440,
+          "fan2FeedforwardRPM" : 628,
+          "gpuControlSource" : "power",
+          "gpuPowerFeedforwardRPM" : 628,
+          "gpuTempSlopeCPerSec" : 3,
+          "gpuThermalPressure" : 0.7355555555555555,
+          "policy" : "gpuPriority",
+          "reason" : "CPU 与 GPU 同时重载，按温度分配散热余量",
+          "regime" : "combinedLoad",
+          "skinThermalPressure" : 0.375,
+          "smuAdjustmentCount" : 0,
+          "targetCpuFastW" : 64,
+          "targetCpuSlowW" : 56,
+          "targetCpuStapmW" : 47,
+          "targetCpuTctlC" : 82
+        }
+      },
+      "input" : {
+        "allowSmuWrite" : true,
+        "autoCoBusy" : false,
+        "config" : {
+          "enabled" : true,
+          "maxFanFeedforwardRPM" : 800,
+          "minCpuStapmW" : 25,
+          "policy" : "gpuPriority",
+          "skinTempTargetC" : 45
+        },
+        "cpuPackagePowerW" : 52,
+        "ecCpuC" : 79,
+        "ecCpuSkinC" : 44,
+        "ecCrossSplW" : 45,
+        "effectiveGpuC" : 73,
+        "gpuPState" : 0,
+        "gpuPowerAvgW" : 92,
+        "gpuPowerFresh" : true,
+        "gpuPowerLimitW" : 115,
+        "gpuPowerSampleAt" : 12,
+        "gpuPowerW" : 95,
+        "gpuThrottleReasons" : 0,
+        "gpuUtilPct" : 96,
+        "isEmergency" : false,
+        "isManualFan" : false,
+        "isTurboBlast" : false,
+        "label" : "ac-combined-load",
+        "nowMs" : 1765320012000,
+        "observeOnly" : false,
+        "powerSource" : "ac",
+        "profile" : {
+          "batteryHz" : 240,
+          "cpuCurve" : [
+            {
+              "rpm" : 1900,
+              "tempC" : 50
+            },
+            {
+              "rpm" : 2300,
+              "tempC" : 60
+            },
+            {
+              "rpm" : 2900,
+              "tempC" : 70
+            },
+            {
+              "rpm" : 3500,
+              "tempC" : 78
+            },
+            {
+              "rpm" : 4100,
+              "tempC" : 85
+            },
+            {
+              "rpm" : 4700,
+              "tempC" : 91
+            },
+            {
+              "rpm" : 5500,
+              "tempC" : 96
+            }
+          ],
+          "cpuTuning" : {
+            "biosCoTakeover" : false,
+            "coAll" : -15,
+            "fastW" : 75,
+            "slowW" : 65,
+            "stapmW" : 55,
+            "tctlC" : 82
+          },
+          "gpuCurve" : [
+            {
+              "rpm" : 1900,
+              "tempC" : 45
+            },
+            {
+              "rpm" : 2400,
+              "tempC" : 55
+            },
+            {
+              "rpm" : 3000,
+              "tempC" : 63
+            },
+            {
+              "rpm" : 3600,
+              "tempC" : 70
+            },
+            {
+              "rpm" : 4200,
+              "tempC" : 76
+            },
+            {
+              "rpm" : 4800,
+              "tempC" : 83
+            },
+            {
+              "rpm" : 5500,
+              "tempC" : 90
+            }
+          ],
+          "id" : "smart",
+          "name" : "智能",
+          "smoothing" : {
+            "cpuFanIndex" : 0,
+            "emergencyTempC" : 96,
+            "fallDelaySec" : 10,
+            "hysteresisC" : 3,
+            "maxRampDownRPMPerSec" : 100,
+            "maxRampUpRPMPerSec" : 600,
+            "sharedHeatsinkDeltaRPM" : 600,
+            "staleTimeoutSec" : 3,
+            "startupFreshSamples" : 3,
+            "tachMismatchRPM" : 800,
+            "tachMismatchSec" : 5,
+            "tachSpinupGraceSec" : 6
+          }
+        },
+        "recordSmuApplyAfterStep" : true,
+        "smuInhibited" : false,
+        "smuTrialActive" : false
+      }
+    },
+    {
+      "expected" : {
+        "feedforwardRPM" : {
+          "fan1" : 500,
+          "fan2" : 714
+        },
+        "sharedHeatsinkDeltaOverrideRPM" : 300,
+        "shouldRestoreBaseProfile" : false,
+        "status" : {
+          "baseCpuStapmW" : 55,
+          "combinedPowerBudgetW" : 152.75,
+          "combinedPowerHeadroomW" : -10.575577452576312,
+          "combinedPowerW" : 163.3255774525763,
+          "cpuPowerShiftW" : -8,
+          "cpuTempSlopeCPerSec" : 0,
+          "effectiveSharedDeltaRPM" : 300,
+          "enabled" : true,
+          "fan1FeedforwardRPM" : 500,
+          "fan2FeedforwardRPM" : 714,
+          "gpuControlSource" : "power",
+          "gpuPowerFeedforwardRPM" : 714,
+          "gpuTempSlopeCPerSec" : 0.5,
+          "gpuThermalPressure" : 0.6225925925925926,
+          "lastSmuApplyAt" : 1765320012000,
+          "policy" : "gpuPriority",
+          "reason" : "CPU 与 GPU 同时重载，按温度分配散热余量",
+          "regime" : "combinedLoad",
+          "skinThermalPressure" : 0.4375,
+          "smuAdjustmentCount" : 1,
+          "targetCpuFastW" : 64,
+          "targetCpuSlowW" : 56,
+          "targetCpuStapmW" : 47,
+          "targetCpuTctlC" : 82
+        }
+      },
+      "input" : {
+        "allowSmuWrite" : true,
+        "autoCoBusy" : false,
+        "config" : {
+          "enabled" : true,
+          "maxFanFeedforwardRPM" : 800,
+          "minCpuStapmW" : 25,
+          "policy" : "gpuPriority",
+          "skinTempTargetC" : 45
+        },
+        "cpuPackagePowerW" : 65,
+        "ecCpuC" : 79,
+        "ecCpuSkinC" : 44.5,
+        "ecCrossSplW" : 45,
+        "effectiveGpuC" : 74,
+        "gpuPState" : 0,
+        "gpuPowerAvgW" : 105,
+        "gpuPowerFresh" : true,
+        "gpuPowerLimitW" : 115,
+        "gpuPowerSampleAt" : 14,
+        "gpuPowerW" : 105,
+        "gpuThrottleReasons" : 0,
+        "gpuUtilPct" : 98,
+        "isEmergency" : false,
+        "isManualFan" : false,
+        "isTurboBlast" : false,
+        "label" : "ac-combined-budget-1",
+        "nowMs" : 1765320014000,
+        "observeOnly" : false,
+        "powerSource" : "ac",
+        "profile" : {
+          "batteryHz" : 240,
+          "cpuCurve" : [
+            {
+              "rpm" : 1900,
+              "tempC" : 50
+            },
+            {
+              "rpm" : 2300,
+              "tempC" : 60
+            },
+            {
+              "rpm" : 2900,
+              "tempC" : 70
+            },
+            {
+              "rpm" : 3500,
+              "tempC" : 78
+            },
+            {
+              "rpm" : 4100,
+              "tempC" : 85
+            },
+            {
+              "rpm" : 4700,
+              "tempC" : 91
+            },
+            {
+              "rpm" : 5500,
+              "tempC" : 96
+            }
+          ],
+          "cpuTuning" : {
+            "biosCoTakeover" : false,
+            "coAll" : -15,
+            "fastW" : 75,
+            "slowW" : 65,
+            "stapmW" : 55,
+            "tctlC" : 82
+          },
+          "gpuCurve" : [
+            {
+              "rpm" : 1900,
+              "tempC" : 45
+            },
+            {
+              "rpm" : 2400,
+              "tempC" : 55
+            },
+            {
+              "rpm" : 3000,
+              "tempC" : 63
+            },
+            {
+              "rpm" : 3600,
+              "tempC" : 70
+            },
+            {
+              "rpm" : 4200,
+              "tempC" : 76
+            },
+            {
+              "rpm" : 4800,
+              "tempC" : 83
+            },
+            {
+              "rpm" : 5500,
+              "tempC" : 90
+            }
+          ],
+          "id" : "smart",
+          "name" : "智能",
+          "smoothing" : {
+            "cpuFanIndex" : 0,
+            "emergencyTempC" : 96,
+            "fallDelaySec" : 10,
+            "hysteresisC" : 3,
+            "maxRampDownRPMPerSec" : 100,
+            "maxRampUpRPMPerSec" : 600,
+            "sharedHeatsinkDeltaRPM" : 600,
+            "staleTimeoutSec" : 3,
+            "startupFreshSamples" : 3,
+            "tachMismatchRPM" : 800,
+            "tachMismatchSec" : 5,
+            "tachSpinupGraceSec" : 6
+          }
+        },
+        "recordSmuApplyAfterStep" : false,
+        "smuInhibited" : false,
+        "smuTrialActive" : false
+      }
+    },
+    {
+      "expected" : {
+        "feedforwardRPM" : {
+          "fan1" : 500,
+          "fan2" : 714
+        },
+        "recommendedSmuLimits" : {
+          "biosCoTakeover" : false,
+          "coAll" : -15,
+          "fastW" : 64,
+          "slowW" : 56,
+          "stapmW" : 47,
+          "tctlC" : 82
+        },
+        "sharedHeatsinkDeltaOverrideRPM" : 300,
+        "shouldRestoreBaseProfile" : false,
+        "status" : {
+          "baseCpuStapmW" : 55,
+          "combinedPowerBudgetW" : 152.75,
+          "combinedPowerHeadroomW" : -14.794617163111695,
+          "combinedPowerW" : 167.5446171631117,
+          "cpuPowerShiftW" : -8,
+          "cpuTempSlopeCPerSec" : 0.3333333333333333,
+          "effectiveSharedDeltaRPM" : 300,
+          "enabled" : true,
+          "fan1FeedforwardRPM" : 500,
+          "fan2FeedforwardRPM" : 714,
+          "gpuControlSource" : "power",
+          "gpuPowerFeedforwardRPM" : 714,
+          "gpuTempSlopeCPerSec" : 0.3333333333333333,
+          "gpuThermalPressure" : 0.6496296296296297,
+          "lastSmuApplyAt" : 1765320012000,
+          "policy" : "gpuPriority",
+          "reason" : "CPU 与 GPU 同时重载，按温度分配散热余量",
+          "regime" : "combinedLoad",
+          "skinThermalPressure" : 0.5,
+          "smuAdjustmentCount" : 1,
+          "targetCpuFastW" : 64,
+          "targetCpuSlowW" : 56,
+          "targetCpuStapmW" : 47,
+          "targetCpuTctlC" : 82
+        }
+      },
+      "input" : {
+        "allowSmuWrite" : true,
+        "autoCoBusy" : false,
+        "config" : {
+          "enabled" : true,
+          "maxFanFeedforwardRPM" : 800,
+          "minCpuStapmW" : 25,
+          "policy" : "gpuPriority",
+          "skinTempTargetC" : 45
+        },
+        "cpuPackagePowerW" : 65,
+        "ecCpuC" : 80,
+        "ecCpuSkinC" : 45,
+        "ecCrossSplW" : 45,
+        "effectiveGpuC" : 75,
+        "gpuPState" : 0,
+        "gpuPowerAvgW" : 105,
+        "gpuPowerFresh" : true,
+        "gpuPowerLimitW" : 115,
+        "gpuPowerSampleAt" : 17,
+        "gpuPowerW" : 105,
+        "gpuThrottleReasons" : 0,
+        "gpuUtilPct" : 99,
+        "isEmergency" : false,
+        "isManualFan" : false,
+        "isTurboBlast" : false,
+        "label" : "ac-combined-budget-2",
+        "nowMs" : 1765320017000,
+        "observeOnly" : false,
+        "powerSource" : "ac",
+        "profile" : {
+          "batteryHz" : 240,
+          "cpuCurve" : [
+            {
+              "rpm" : 1900,
+              "tempC" : 50
+            },
+            {
+              "rpm" : 2300,
+              "tempC" : 60
+            },
+            {
+              "rpm" : 2900,
+              "tempC" : 70
+            },
+            {
+              "rpm" : 3500,
+              "tempC" : 78
+            },
+            {
+              "rpm" : 4100,
+              "tempC" : 85
+            },
+            {
+              "rpm" : 4700,
+              "tempC" : 91
+            },
+            {
+              "rpm" : 5500,
+              "tempC" : 96
+            }
+          ],
+          "cpuTuning" : {
+            "biosCoTakeover" : false,
+            "coAll" : -15,
+            "fastW" : 75,
+            "slowW" : 65,
+            "stapmW" : 55,
+            "tctlC" : 82
+          },
+          "gpuCurve" : [
+            {
+              "rpm" : 1900,
+              "tempC" : 45
+            },
+            {
+              "rpm" : 2400,
+              "tempC" : 55
+            },
+            {
+              "rpm" : 3000,
+              "tempC" : 63
+            },
+            {
+              "rpm" : 3600,
+              "tempC" : 70
+            },
+            {
+              "rpm" : 4200,
+              "tempC" : 76
+            },
+            {
+              "rpm" : 4800,
+              "tempC" : 83
+            },
+            {
+              "rpm" : 5500,
+              "tempC" : 90
+            }
+          ],
+          "id" : "smart",
+          "name" : "智能",
+          "smoothing" : {
+            "cpuFanIndex" : 0,
+            "emergencyTempC" : 96,
+            "fallDelaySec" : 10,
+            "hysteresisC" : 3,
+            "maxRampDownRPMPerSec" : 100,
+            "maxRampUpRPMPerSec" : 600,
+            "sharedHeatsinkDeltaRPM" : 600,
+            "staleTimeoutSec" : 3,
+            "startupFreshSamples" : 3,
+            "tachMismatchRPM" : 800,
+            "tachMismatchSec" : 5,
+            "tachSpinupGraceSec" : 6
+          }
+        },
+        "recordSmuApplyAfterStep" : false,
+        "smuInhibited" : false,
+        "smuTrialActive" : false
+      }
+    },
+    {
+      "expected" : {
+        "feedforwardRPM" : {
+          "fan1" : 500,
+          "fan2" : 714
+        },
+        "sharedHeatsinkDeltaOverrideRPM" : 300,
+        "shouldRestoreBaseProfile" : false,
+        "status" : {
+          "baseCpuStapmW" : 55,
+          "combinedPowerBudgetW" : 152.75,
+          "combinedPowerHeadroomW" : -15.989364417762744,
+          "combinedPowerW" : 168.73936441776274,
+          "cpuPowerShiftW" : -9,
+          "cpuTempSlopeCPerSec" : 0,
+          "effectiveSharedDeltaRPM" : 300,
+          "enabled" : true,
+          "fan1FeedforwardRPM" : 500,
+          "fan2FeedforwardRPM" : 714,
+          "gpuControlSource" : "power",
+          "gpuPowerFeedforwardRPM" : 714,
+          "gpuTempSlopeCPerSec" : 0.5,
+          "gpuThermalPressure" : 0.6966666666666667,
+          "lastSmuApplyAt" : 1765320012000,
+          "policy" : "gpuPriority",
+          "reason" : "CPU 与 GPU 同时重载，按温度分配散热余量",
+          "regime" : "combinedLoad",
+          "skinThermalPressure" : 0.5,
+          "smuAdjustmentCount" : 1,
+          "targetCpuFastW" : 63,
+          "targetCpuSlowW" : 54,
+          "targetCpuStapmW" : 46,
+          "targetCpuTctlC" : 82
+        }
+      },
+      "input" : {
+        "allowSmuWrite" : true,
+        "autoCoBusy" : false,
+        "config" : {
+          "enabled" : true,
+          "maxFanFeedforwardRPM" : 800,
+          "minCpuStapmW" : 25,
+          "policy" : "gpuPriority",
+          "skinTempTargetC" : 45
+        },
+        "cpuPackagePowerW" : 65,
+        "ecCpuC" : 80,
+        "ecCpuSkinC" : 45,
+        "ecCrossSplW" : 45,
+        "effectiveGpuC" : 76,
+        "gpuPState" : 0,
+        "gpuPowerAvgW" : 105,
+        "gpuPowerFresh" : true,
+        "gpuPowerLimitW" : 115,
+        "gpuPowerSampleAt" : 19,
+        "gpuPowerW" : 105,
+        "gpuThrottleReasons" : 0,
+        "gpuUtilPct" : 99,
+        "isEmergency" : false,
+        "isManualFan" : false,
+        "isTurboBlast" : false,
+        "label" : "ac-combined-budget-3",
+        "nowMs" : 1765320019000,
+        "observeOnly" : false,
+        "powerSource" : "ac",
+        "profile" : {
+          "batteryHz" : 240,
+          "cpuCurve" : [
+            {
+              "rpm" : 1900,
+              "tempC" : 50
+            },
+            {
+              "rpm" : 2300,
+              "tempC" : 60
+            },
+            {
+              "rpm" : 2900,
+              "tempC" : 70
+            },
+            {
+              "rpm" : 3500,
+              "tempC" : 78
+            },
+            {
+              "rpm" : 4100,
+              "tempC" : 85
+            },
+            {
+              "rpm" : 4700,
+              "tempC" : 91
+            },
+            {
+              "rpm" : 5500,
+              "tempC" : 96
+            }
+          ],
+          "cpuTuning" : {
+            "biosCoTakeover" : false,
+            "coAll" : -15,
+            "fastW" : 75,
+            "slowW" : 65,
+            "stapmW" : 55,
+            "tctlC" : 82
+          },
+          "gpuCurve" : [
+            {
+              "rpm" : 1900,
+              "tempC" : 45
+            },
+            {
+              "rpm" : 2400,
+              "tempC" : 55
+            },
+            {
+              "rpm" : 3000,
+              "tempC" : 63
+            },
+            {
+              "rpm" : 3600,
+              "tempC" : 70
+            },
+            {
+              "rpm" : 4200,
+              "tempC" : 76
+            },
+            {
+              "rpm" : 4800,
+              "tempC" : 83
+            },
+            {
+              "rpm" : 5500,
+              "tempC" : 90
+            }
+          ],
+          "id" : "smart",
+          "name" : "智能",
+          "smoothing" : {
+            "cpuFanIndex" : 0,
+            "emergencyTempC" : 96,
+            "fallDelaySec" : 10,
+            "hysteresisC" : 3,
+            "maxRampDownRPMPerSec" : 100,
+            "maxRampUpRPMPerSec" : 600,
+            "sharedHeatsinkDeltaRPM" : 600,
+            "staleTimeoutSec" : 3,
+            "startupFreshSamples" : 3,
+            "tachMismatchRPM" : 800,
+            "tachMismatchSec" : 5,
+            "tachSpinupGraceSec" : 6
+          }
+        },
+        "recordSmuApplyAfterStep" : true,
+        "smuInhibited" : false,
+        "smuTrialActive" : false
+      }
+    },
+    {
+      "expected" : {
+        "feedforwardRPM" : {
+          "fan1" : 800,
+          "fan2" : 800
+        },
+        "recommendedSmuLimits" : {
+          "biosCoTakeover" : false,
+          "coAll" : -15,
+          "fastW" : 61,
+          "slowW" : 53,
+          "stapmW" : 45,
+          "tctlC" : 78
+        },
+        "sharedHeatsinkDeltaOverrideRPM" : 300,
+        "shouldRestoreBaseProfile" : false,
+        "status" : {
+          "baseCpuStapmW" : 55,
+          "combinedPowerBudgetW" : 152.75,
+          "combinedPowerHeadroomW" : 4.75,
+          "combinedPowerW" : 148,
+          "cpuPowerShiftW" : -10,
+          "cpuTempSlopeCPerSec" : 0.5,
+          "effectiveSharedDeltaRPM" : 300,
+          "enabled" : true,
+          "fan1FeedforwardRPM" : 800,
+          "fan2FeedforwardRPM" : 800,
+          "gpuControlSource" : "power",
+          "gpuPowerFeedforwardRPM" : 662,
+          "gpuTempSlopeCPerSec" : 1.5,
+          "gpuThermalPressure" : 1,
+          "lastSmuApplyAt" : 1765320012000,
+          "policy" : "gpuPriority",
+          "reason" : "散热接近上限，降低 CPU 功耗并加强双风扇散热",
+          "regime" : "thermalSaturated",
+          "skinThermalPressure" : 1,
+          "smuAdjustmentCount" : 1,
+          "targetCpuFastW" : 61,
+          "targetCpuSlowW" : 53,
+          "targetCpuStapmW" : 45,
+          "targetCpuTctlC" : 78
+        }
+      },
+      "input" : {
+        "allowSmuWrite" : true,
+        "autoCoBusy" : false,
+        "config" : {
+          "enabled" : true,
+          "maxFanFeedforwardRPM" : 800,
+          "minCpuStapmW" : 25,
+          "policy" : "gpuPriority",
+          "skinTempTargetC" : 45
+        },
+        "cpuPackagePowerW" : 50,
+        "ecCpuC" : 83,
+        "ecCpuSkinC" : 49.5,
+        "ecCrossSplW" : 45,
+        "effectiveGpuC" : 85,
+        "gpuPState" : 0,
+        "gpuPowerAvgW" : 98,
+        "gpuPowerFresh" : true,
+        "gpuPowerLimitW" : 115,
+        "gpuPowerSampleAt" : 25,
+        "gpuPowerW" : 98,
+        "gpuThrottleReasons" : 32,
+        "gpuUtilPct" : 98,
+        "isEmergency" : false,
+        "isManualFan" : false,
+        "isTurboBlast" : false,
+        "label" : "thermal-saturated",
+        "nowMs" : 1765320025000,
+        "observeOnly" : false,
+        "powerSource" : "ac",
+        "profile" : {
+          "batteryHz" : 240,
+          "cpuCurve" : [
+            {
+              "rpm" : 1900,
+              "tempC" : 50
+            },
+            {
+              "rpm" : 2300,
+              "tempC" : 60
+            },
+            {
+              "rpm" : 2900,
+              "tempC" : 70
+            },
+            {
+              "rpm" : 3500,
+              "tempC" : 78
+            },
+            {
+              "rpm" : 4100,
+              "tempC" : 85
+            },
+            {
+              "rpm" : 4700,
+              "tempC" : 91
+            },
+            {
+              "rpm" : 5500,
+              "tempC" : 96
+            }
+          ],
+          "cpuTuning" : {
+            "biosCoTakeover" : false,
+            "coAll" : -15,
+            "fastW" : 75,
+            "slowW" : 65,
+            "stapmW" : 55,
+            "tctlC" : 82
+          },
+          "gpuCurve" : [
+            {
+              "rpm" : 1900,
+              "tempC" : 45
+            },
+            {
+              "rpm" : 2400,
+              "tempC" : 55
+            },
+            {
+              "rpm" : 3000,
+              "tempC" : 63
+            },
+            {
+              "rpm" : 3600,
+              "tempC" : 70
+            },
+            {
+              "rpm" : 4200,
+              "tempC" : 76
+            },
+            {
+              "rpm" : 4800,
+              "tempC" : 83
+            },
+            {
+              "rpm" : 5500,
+              "tempC" : 90
+            }
+          ],
+          "id" : "smart",
+          "name" : "智能",
+          "smoothing" : {
+            "cpuFanIndex" : 0,
+            "emergencyTempC" : 96,
+            "fallDelaySec" : 10,
+            "hysteresisC" : 3,
+            "maxRampDownRPMPerSec" : 100,
+            "maxRampUpRPMPerSec" : 600,
+            "sharedHeatsinkDeltaRPM" : 600,
+            "staleTimeoutSec" : 3,
+            "startupFreshSamples" : 3,
+            "tachMismatchRPM" : 800,
+            "tachMismatchSec" : 5,
+            "tachSpinupGraceSec" : 6
+          }
+        },
+        "recordSmuApplyAfterStep" : true,
+        "smuInhibited" : false,
+        "smuTrialActive" : false
+      }
+    },
+    {
+      "expected" : {
+        "feedforwardRPM" : {
+          "fan1" : 800,
+          "fan2" : 800
+        },
+        "sharedHeatsinkDeltaOverrideRPM" : 300,
+        "shouldRestoreBaseProfile" : false,
+        "status" : {
+          "baseCpuStapmW" : 55,
+          "combinedPowerBudgetW" : 152.75,
+          "combinedPowerHeadroomW" : 106.71361676485674,
+          "combinedPowerW" : 46.03638323514327,
+          "cpuPowerShiftW" : -10,
+          "cpuTempSlopeCPerSec" : -3.6666666666666665,
+          "effectiveSharedDeltaRPM" : 300,
+          "enabled" : true,
+          "fan1FeedforwardRPM" : 800,
+          "fan2FeedforwardRPM" : 800,
+          "gpuControlSource" : "power",
+          "gpuPowerFeedforwardRPM" : 244,
+          "gpuTempSlopeCPerSec" : -3.3333333333333335,
+          "gpuThermalPressure" : 0.6296296296296297,
+          "lastSmuApplyAt" : 1765320025000,
+          "policy" : "gpuPriority",
+          "reason" : "散热接近上限，降低 CPU 功耗并加强双风扇散热",
+          "regime" : "thermalSaturated",
+          "skinThermalPressure" : 0.25,
+          "smuAdjustmentCount" : 2,
+          "targetCpuFastW" : 61,
+          "targetCpuSlowW" : 53,
+          "targetCpuStapmW" : 45,
+          "targetCpuTctlC" : 80
+        }
+      },
+      "input" : {
+        "allowSmuWrite" : true,
+        "autoCoBusy" : false,
+        "config" : {
+          "enabled" : true,
+          "maxFanFeedforwardRPM" : 800,
+          "minCpuStapmW" : 25,
+          "policy" : "gpuPriority",
+          "skinTempTargetC" : 45
+        },
+        "cpuPackagePowerW" : 20,
+        "ecCpuC" : 72,
+        "ecCpuSkinC" : 43,
+        "ecCrossSplW" : 45,
+        "effectiveGpuC" : 75,
+        "gpuPState" : 5,
+        "gpuPowerAvgW" : 15,
+        "gpuPowerFresh" : true,
+        "gpuPowerLimitW" : 115,
+        "gpuPowerSampleAt" : 28,
+        "gpuPowerW" : 15,
+        "gpuThrottleReasons" : 0,
+        "gpuUtilPct" : 10,
+        "isEmergency" : false,
+        "isManualFan" : false,
+        "isTurboBlast" : false,
+        "label" : "cooling-wait",
+        "nowMs" : 1765320028000,
+        "observeOnly" : false,
+        "powerSource" : "ac",
+        "profile" : {
+          "batteryHz" : 240,
+          "cpuCurve" : [
+            {
+              "rpm" : 1900,
+              "tempC" : 50
+            },
+            {
+              "rpm" : 2300,
+              "tempC" : 60
+            },
+            {
+              "rpm" : 2900,
+              "tempC" : 70
+            },
+            {
+              "rpm" : 3500,
+              "tempC" : 78
+            },
+            {
+              "rpm" : 4100,
+              "tempC" : 85
+            },
+            {
+              "rpm" : 4700,
+              "tempC" : 91
+            },
+            {
+              "rpm" : 5500,
+              "tempC" : 96
+            }
+          ],
+          "cpuTuning" : {
+            "biosCoTakeover" : false,
+            "coAll" : -15,
+            "fastW" : 75,
+            "slowW" : 65,
+            "stapmW" : 55,
+            "tctlC" : 82
+          },
+          "gpuCurve" : [
+            {
+              "rpm" : 1900,
+              "tempC" : 45
+            },
+            {
+              "rpm" : 2400,
+              "tempC" : 55
+            },
+            {
+              "rpm" : 3000,
+              "tempC" : 63
+            },
+            {
+              "rpm" : 3600,
+              "tempC" : 70
+            },
+            {
+              "rpm" : 4200,
+              "tempC" : 76
+            },
+            {
+              "rpm" : 4800,
+              "tempC" : 83
+            },
+            {
+              "rpm" : 5500,
+              "tempC" : 90
+            }
+          ],
+          "id" : "smart",
+          "name" : "智能",
+          "smoothing" : {
+            "cpuFanIndex" : 0,
+            "emergencyTempC" : 96,
+            "fallDelaySec" : 10,
+            "hysteresisC" : 3,
+            "maxRampDownRPMPerSec" : 100,
+            "maxRampUpRPMPerSec" : 600,
+            "sharedHeatsinkDeltaRPM" : 600,
+            "staleTimeoutSec" : 3,
+            "startupFreshSamples" : 3,
+            "tachMismatchRPM" : 800,
+            "tachMismatchSec" : 5,
+            "tachSpinupGraceSec" : 6
+          }
+        },
+        "recordSmuApplyAfterStep" : false,
+        "smuInhibited" : false,
+        "smuTrialActive" : false
+      }
+    },
+    {
+      "expected" : {
+        "feedforwardRPM" : {
+          "fan1" : 17,
+          "fan2" : 24
+        },
+        "shouldRestoreBaseProfile" : false,
+        "status" : {
+          "baseCpuStapmW" : 55,
+          "combinedPowerBudgetW" : 152.75,
+          "combinedPowerHeadroomW" : 128.75,
+          "combinedPowerW" : 24,
+          "cpuPowerShiftW" : 0,
+          "cpuTempSlopeCPerSec" : -1.4285714285714286,
+          "enabled" : true,
+          "fan1FeedforwardRPM" : 17,
+          "fan2FeedforwardRPM" : 24,
+          "gpuControlSource" : "power",
+          "gpuPowerFeedforwardRPM" : 24,
+          "gpuTempSlopeCPerSec" : -2.142857142857143,
+          "gpuThermalPressure" : 0.07407407407407407,
+          "lastSmuApplyAt" : 1765320025000,
+          "policy" : "gpuPriority",
+          "reason" : "负载较轻，使用场景默认功耗",
+          "regime" : "idle",
+          "skinThermalPressure" : 0,
+          "smuAdjustmentCount" : 2,
+          "targetCpuFastW" : 75,
+          "targetCpuSlowW" : 65,
+          "targetCpuStapmW" : 55,
+          "targetCpuTctlC" : 82
+        }
+      },
+      "input" : {
+        "allowSmuWrite" : true,
+        "autoCoBusy" : false,
+        "config" : {
+          "enabled" : true,
+          "maxFanFeedforwardRPM" : 800,
+          "minCpuStapmW" : 25,
+          "policy" : "gpuPriority",
+          "skinTempTargetC" : 45
+        },
+        "cpuPackagePowerW" : 14,
+        "ecCpuC" : 62,
+        "ecCpuSkinC" : 41,
+        "ecCrossSplW" : 45,
+        "effectiveGpuC" : 60,
+        "gpuPState" : 8,
+        "gpuPowerAvgW" : 10,
+        "gpuPowerFresh" : true,
+        "gpuPowerLimitW" : 115,
+        "gpuPowerSampleAt" : 35,
+        "gpuPowerW" : 10,
+        "gpuThrottleReasons" : 0,
+        "gpuUtilPct" : 5,
+        "isEmergency" : false,
+        "isManualFan" : false,
+        "isTurboBlast" : false,
+        "label" : "cooled-exit",
+        "nowMs" : 1765320035000,
+        "observeOnly" : false,
+        "powerSource" : "ac",
+        "profile" : {
+          "batteryHz" : 240,
+          "cpuCurve" : [
+            {
+              "rpm" : 1900,
+              "tempC" : 50
+            },
+            {
+              "rpm" : 2300,
+              "tempC" : 60
+            },
+            {
+              "rpm" : 2900,
+              "tempC" : 70
+            },
+            {
+              "rpm" : 3500,
+              "tempC" : 78
+            },
+            {
+              "rpm" : 4100,
+              "tempC" : 85
+            },
+            {
+              "rpm" : 4700,
+              "tempC" : 91
+            },
+            {
+              "rpm" : 5500,
+              "tempC" : 96
+            }
+          ],
+          "cpuTuning" : {
+            "biosCoTakeover" : false,
+            "coAll" : -15,
+            "fastW" : 75,
+            "slowW" : 65,
+            "stapmW" : 55,
+            "tctlC" : 82
+          },
+          "gpuCurve" : [
+            {
+              "rpm" : 1900,
+              "tempC" : 45
+            },
+            {
+              "rpm" : 2400,
+              "tempC" : 55
+            },
+            {
+              "rpm" : 3000,
+              "tempC" : 63
+            },
+            {
+              "rpm" : 3600,
+              "tempC" : 70
+            },
+            {
+              "rpm" : 4200,
+              "tempC" : 76
+            },
+            {
+              "rpm" : 4800,
+              "tempC" : 83
+            },
+            {
+              "rpm" : 5500,
+              "tempC" : 90
+            }
+          ],
+          "id" : "smart",
+          "name" : "智能",
+          "smoothing" : {
+            "cpuFanIndex" : 0,
+            "emergencyTempC" : 96,
+            "fallDelaySec" : 10,
+            "hysteresisC" : 3,
+            "maxRampDownRPMPerSec" : 100,
+            "maxRampUpRPMPerSec" : 600,
+            "sharedHeatsinkDeltaRPM" : 600,
+            "staleTimeoutSec" : 3,
+            "startupFreshSamples" : 3,
+            "tachMismatchRPM" : 800,
+            "tachMismatchSec" : 5,
+            "tachSpinupGraceSec" : 6
+          }
+        },
+        "recordSmuApplyAfterStep" : false,
+        "smuInhibited" : false,
+        "smuTrialActive" : false
+      }
+    },
+    {
+      "expected" : {
+        "feedforwardRPM" : {
+          "fan1" : 131,
+          "fan2" : 188
+        },
+        "shouldRestoreBaseProfile" : false,
+        "status" : {
+          "baseCpuStapmW" : 55,
+          "combinedPowerBudgetW" : 152.75,
+          "cpuPowerShiftW" : 0,
+          "cpuTempSlopeCPerSec" : 0.3333333333333333,
+          "enabled" : true,
+          "fan1FeedforwardRPM" : 131,
+          "fan2FeedforwardRPM" : 188,
+          "gpuControlSource" : "thermal",
+          "gpuPowerFeedforwardRPM" : 0,
+          "gpuTempSlopeCPerSec" : 1.6666666666666667,
+          "gpuThermalPressure" : 0.6944444444444444,
+          "lastSmuApplyAt" : 1765320025000,
+          "policy" : "balanced",
+          "reason" : "GPU 重载，收敛 CPU 瞬时功耗",
+          "regime" : "gpuHeavy",
+          "skinThermalPressure" : 0,
+          "smuAdjustmentCount" : 2,
+          "targetCpuFastW" : 75,
+          "targetCpuSlowW" : 65,
+          "targetCpuStapmW" : 55,
+          "targetCpuTctlC" : 82
+        }
+      },
+      "input" : {
+        "allowSmuWrite" : true,
+        "autoCoBusy" : false,
+        "config" : {
+          "enabled" : true,
+          "maxFanFeedforwardRPM" : 600,
+          "minCpuStapmW" : 25,
+          "policy" : "balanced",
+          "skinTempTargetC" : 46
+        },
+        "cpuPackagePowerW" : 18,
+        "ecCpuC" : 64,
+        "ecCpuSkinC" : 42,
+        "ecCrossSplW" : 45,
+        "effectiveGpuC" : 70,
+        "gpuPState" : 0,
+        "gpuPowerFresh" : false,
+        "gpuPowerLimitW" : 115,
+        "gpuThrottleReasons" : 0,
+        "isEmergency" : false,
+        "isManualFan" : false,
+        "isTurboBlast" : false,
+        "label" : "stale-gpu-power",
+        "nowMs" : 1765320041000,
+        "observeOnly" : false,
+        "powerSource" : "ac",
+        "profile" : {
+          "batteryHz" : 240,
+          "cpuCurve" : [
+            {
+              "rpm" : 1900,
+              "tempC" : 50
+            },
+            {
+              "rpm" : 2300,
+              "tempC" : 60
+            },
+            {
+              "rpm" : 2900,
+              "tempC" : 70
+            },
+            {
+              "rpm" : 3500,
+              "tempC" : 78
+            },
+            {
+              "rpm" : 4100,
+              "tempC" : 85
+            },
+            {
+              "rpm" : 4700,
+              "tempC" : 91
+            },
+            {
+              "rpm" : 5500,
+              "tempC" : 96
+            }
+          ],
+          "cpuTuning" : {
+            "biosCoTakeover" : false,
+            "coAll" : -15,
+            "fastW" : 75,
+            "slowW" : 65,
+            "stapmW" : 55,
+            "tctlC" : 82
+          },
+          "gpuCurve" : [
+            {
+              "rpm" : 1900,
+              "tempC" : 45
+            },
+            {
+              "rpm" : 2400,
+              "tempC" : 55
+            },
+            {
+              "rpm" : 3000,
+              "tempC" : 63
+            },
+            {
+              "rpm" : 3600,
+              "tempC" : 70
+            },
+            {
+              "rpm" : 4200,
+              "tempC" : 76
+            },
+            {
+              "rpm" : 4800,
+              "tempC" : 83
+            },
+            {
+              "rpm" : 5500,
+              "tempC" : 90
+            }
+          ],
+          "id" : "smart",
+          "name" : "智能",
+          "smoothing" : {
+            "cpuFanIndex" : 0,
+            "emergencyTempC" : 96,
+            "fallDelaySec" : 10,
+            "hysteresisC" : 3,
+            "maxRampDownRPMPerSec" : 100,
+            "maxRampUpRPMPerSec" : 600,
+            "sharedHeatsinkDeltaRPM" : 600,
+            "staleTimeoutSec" : 3,
+            "startupFreshSamples" : 3,
+            "tachMismatchRPM" : 800,
+            "tachMismatchSec" : 5,
+            "tachSpinupGraceSec" : 6
+          }
+        },
+        "recordSmuApplyAfterStep" : false,
+        "smuInhibited" : false,
+        "smuTrialActive" : false
+      }
+    },
+    {
+      "expected" : {
+        "feedforwardRPM" : {
+          "fan1" : 0,
+          "fan2" : 0
+        },
+        "recommendedSmuLimits" : {
+          "biosCoTakeover" : false,
+          "coAll" : -15,
+          "fastW" : 60,
+          "slowW" : 50,
+          "stapmW" : 40,
+          "tctlC" : 82
+        },
+        "shouldRestoreBaseProfile" : false,
+        "status" : {
+          "baseCpuStapmW" : 55,
+          "combinedPowerW" : 32,
+          "cpuPowerShiftW" : -20,
+          "cpuTempSlopeCPerSec" : -0.6666666666666666,
+          "enabled" : true,
+          "fan1FeedforwardRPM" : 0,
+          "fan2FeedforwardRPM" : 0,
+          "gpuPowerFeedforwardRPM" : 0,
+          "gpuTempSlopeCPerSec" : -3,
+          "gpuThermalPressure" : 0,
+          "lastSmuApplyAt" : 1765320025000,
+          "policy" : "balanced",
+          "reason" : "电池供电，限制 CPU 持续与瞬时功耗",
+          "regime" : "battery",
+          "skinThermalPressure" : 0,
+          "smuAdjustmentCount" : 2,
+          "targetCpuFastW" : 48,
+          "targetCpuSlowW" : 41,
+          "targetCpuStapmW" : 35,
+          "targetCpuTctlC" : 82
+        }
+      },
+      "input" : {
+        "allowSmuWrite" : true,
+        "autoCoBusy" : false,
+        "config" : {
+          "enabled" : true,
+          "maxFanFeedforwardRPM" : 600,
+          "minCpuStapmW" : 25,
+          "policy" : "balanced",
+          "skinTempTargetC" : 46
+        },
+        "cpuPackagePowerW" : 22,
+        "ecCpuC" : 60,
+        "ecCpuSkinC" : 39,
+        "ecCrossSplW" : 45,
+        "effectiveGpuC" : 52,
+        "gpuPState" : 8,
+        "gpuPowerAvgW" : 10,
+        "gpuPowerFresh" : true,
+        "gpuPowerLimitW" : 115,
+        "gpuPowerSampleAt" : 47,
+        "gpuPowerW" : 10,
+        "gpuThrottleReasons" : 0,
+        "gpuUtilPct" : 5,
+        "isEmergency" : false,
+        "isManualFan" : false,
+        "isTurboBlast" : false,
+        "label" : "battery-mode",
+        "nowMs" : 1765320047000,
+        "observeOnly" : false,
+        "powerSource" : "battery",
+        "profile" : {
+          "batteryHz" : 240,
+          "cpuCurve" : [
+            {
+              "rpm" : 1900,
+              "tempC" : 50
+            },
+            {
+              "rpm" : 2300,
+              "tempC" : 60
+            },
+            {
+              "rpm" : 2900,
+              "tempC" : 70
+            },
+            {
+              "rpm" : 3500,
+              "tempC" : 78
+            },
+            {
+              "rpm" : 4100,
+              "tempC" : 85
+            },
+            {
+              "rpm" : 4700,
+              "tempC" : 91
+            },
+            {
+              "rpm" : 5500,
+              "tempC" : 96
+            }
+          ],
+          "cpuTuning" : {
+            "biosCoTakeover" : false,
+            "coAll" : -15,
+            "fastW" : 75,
+            "slowW" : 65,
+            "stapmW" : 55,
+            "tctlC" : 82
+          },
+          "gpuCurve" : [
+            {
+              "rpm" : 1900,
+              "tempC" : 45
+            },
+            {
+              "rpm" : 2400,
+              "tempC" : 55
+            },
+            {
+              "rpm" : 3000,
+              "tempC" : 63
+            },
+            {
+              "rpm" : 3600,
+              "tempC" : 70
+            },
+            {
+              "rpm" : 4200,
+              "tempC" : 76
+            },
+            {
+              "rpm" : 4800,
+              "tempC" : 83
+            },
+            {
+              "rpm" : 5500,
+              "tempC" : 90
+            }
+          ],
+          "id" : "smart",
+          "name" : "智能",
+          "smoothing" : {
+            "cpuFanIndex" : 0,
+            "emergencyTempC" : 96,
+            "fallDelaySec" : 10,
+            "hysteresisC" : 3,
+            "maxRampDownRPMPerSec" : 100,
+            "maxRampUpRPMPerSec" : 600,
+            "sharedHeatsinkDeltaRPM" : 600,
+            "staleTimeoutSec" : 3,
+            "startupFreshSamples" : 3,
+            "tachMismatchRPM" : 800,
+            "tachMismatchSec" : 5,
+            "tachSpinupGraceSec" : 6
+          }
+        },
+        "recordSmuApplyAfterStep" : false,
+        "smuInhibited" : false,
+        "smuTrialActive" : false
+      }
+    },
+    {
+      "expected" : {
+        "feedforwardRPM" : {
+          "fan1" : 0,
+          "fan2" : 0
+        },
+        "shouldRestoreBaseProfile" : true,
+        "status" : {
+          "baseCpuStapmW" : 55,
+          "combinedPowerW" : 28,
+          "cpuPowerShiftW" : 0,
+          "cpuTempSlopeCPerSec" : 0,
+          "enabled" : true,
+          "fan1FeedforwardRPM" : 0,
+          "fan2FeedforwardRPM" : 0,
+          "gpuPowerFeedforwardRPM" : 0,
+          "gpuTempSlopeCPerSec" : 0.6,
+          "gpuThermalPressure" : 0,
+          "lastSmuApplyAt" : 1765320025000,
+          "policy" : "balanced",
+          "reason" : "协作控制暂停，等待风扇与 CPU 调校可用",
+          "regime" : "suspended",
+          "skinThermalPressure" : 0,
+          "smuAdjustmentCount" : 2
+        }
+      },
+      "input" : {
+        "allowSmuWrite" : true,
+        "autoCoBusy" : false,
+        "config" : {
+          "enabled" : true,
+          "maxFanFeedforwardRPM" : 600,
+          "minCpuStapmW" : 25,
+          "policy" : "balanced",
+          "skinTempTargetC" : 46
+        },
+        "cpuPackagePowerW" : 18,
+        "ecCpuC" : 60,
+        "ecCpuSkinC" : 39,
+        "ecCrossSplW" : 45,
+        "effectiveGpuC" : 55,
+        "gpuPState" : 8,
+        "gpuPowerAvgW" : 10,
+        "gpuPowerFresh" : true,
+        "gpuPowerLimitW" : 115,
+        "gpuPowerSampleAt" : 52,
+        "gpuPowerW" : 10,
+        "gpuThrottleReasons" : 0,
+        "gpuUtilPct" : 5,
+        "isEmergency" : false,
+        "isManualFan" : false,
+        "isTurboBlast" : false,
+        "label" : "suspended-observe",
+        "nowMs" : 1765320052000,
+        "observeOnly" : true,
+        "powerSource" : "ac",
+        "profile" : {
+          "batteryHz" : 240,
+          "cpuCurve" : [
+            {
+              "rpm" : 1900,
+              "tempC" : 50
+            },
+            {
+              "rpm" : 2300,
+              "tempC" : 60
+            },
+            {
+              "rpm" : 2900,
+              "tempC" : 70
+            },
+            {
+              "rpm" : 3500,
+              "tempC" : 78
+            },
+            {
+              "rpm" : 4100,
+              "tempC" : 85
+            },
+            {
+              "rpm" : 4700,
+              "tempC" : 91
+            },
+            {
+              "rpm" : 5500,
+              "tempC" : 96
+            }
+          ],
+          "cpuTuning" : {
+            "biosCoTakeover" : false,
+            "coAll" : -15,
+            "fastW" : 75,
+            "slowW" : 65,
+            "stapmW" : 55,
+            "tctlC" : 82
+          },
+          "gpuCurve" : [
+            {
+              "rpm" : 1900,
+              "tempC" : 45
+            },
+            {
+              "rpm" : 2400,
+              "tempC" : 55
+            },
+            {
+              "rpm" : 3000,
+              "tempC" : 63
+            },
+            {
+              "rpm" : 3600,
+              "tempC" : 70
+            },
+            {
+              "rpm" : 4200,
+              "tempC" : 76
+            },
+            {
+              "rpm" : 4800,
+              "tempC" : 83
+            },
+            {
+              "rpm" : 5500,
+              "tempC" : 90
+            }
+          ],
+          "id" : "smart",
+          "name" : "智能",
+          "smoothing" : {
+            "cpuFanIndex" : 0,
+            "emergencyTempC" : 96,
+            "fallDelaySec" : 10,
+            "hysteresisC" : 3,
+            "maxRampDownRPMPerSec" : 100,
+            "maxRampUpRPMPerSec" : 600,
+            "sharedHeatsinkDeltaRPM" : 600,
+            "staleTimeoutSec" : 3,
+            "startupFreshSamples" : 3,
+            "tachMismatchRPM" : 800,
+            "tachMismatchSec" : 5,
+            "tachSpinupGraceSec" : 6
+          }
+        },
+        "recordSmuApplyAfterStep" : false,
+        "smuInhibited" : false,
+        "smuTrialActive" : false
+      }
+    }
+  ]
+}

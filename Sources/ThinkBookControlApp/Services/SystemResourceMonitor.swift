@@ -33,6 +33,19 @@ struct MemoryResourceSnapshot: Equatable, Sendable {
     var appBytes: UInt64 = 0
     var wiredBytes: UInt64 = 0
     var compressedBytes: UInt64 = 0
+    var fileCacheBytes: UInt64 = 0
+    var activeBytes: UInt64 = 0
+    var inactiveBytes: UInt64 = 0
+    var freeBytes: UInt64 = 0
+    var purgeableBytes: UInt64 = 0
+    var speculativeBytes: UInt64 = 0
+    var pageSizeBytes: UInt64 = 4096
+    var pageIns: UInt64 = 0
+    var pageOuts: UInt64 = 0
+    var compressions: UInt64 = 0
+    var decompressions: UInt64 = 0
+    var swapIns: UInt64 = 0
+    var swapOuts: UInt64 = 0
     var swapUsedBytes: UInt64 = 0
     var swapTotalBytes: UInt64 = 0
     var pressure: MemoryPressureLevel = .normal
@@ -45,6 +58,26 @@ struct MemoryResourceSnapshot: Equatable, Sendable {
     var appFraction: Double {
         guard totalBytes > 0 else { return 0 }
         return min(1, max(0, Double(appBytes) / Double(totalBytes)))
+    }
+
+    var wiredFraction: Double {
+        guard totalBytes > 0 else { return 0 }
+        return min(1, max(0, Double(wiredBytes) / Double(totalBytes)))
+    }
+
+    var compressedFraction: Double {
+        guard totalBytes > 0 else { return 0 }
+        return min(1, max(0, Double(compressedBytes) / Double(totalBytes)))
+    }
+
+    var fileCacheFraction: Double {
+        guard totalBytes > 0 else { return 0 }
+        return min(1, max(0, Double(fileCacheBytes) / Double(totalBytes)))
+    }
+
+    var swapUsedFraction: Double {
+        guard swapTotalBytes > 0 else { return 0 }
+        return min(1, max(0, Double(swapUsedBytes) / Double(swapTotalBytes)))
     }
 
     var wiredCompressedFraction: Double {
@@ -471,9 +504,22 @@ private actor SystemResourceSampler {
             let app = appPages * pageSize
             let used = min(total, app + wired + compressed)
 
+            result.pageSizeBytes = pageSize
             result.appBytes = app
             result.wiredBytes = wired
             result.compressedBytes = compressed
+            result.fileCacheBytes = UInt64(vmStats.external_page_count) * pageSize
+            result.activeBytes = UInt64(vmStats.active_count) * pageSize
+            result.inactiveBytes = UInt64(vmStats.inactive_count) * pageSize
+            result.freeBytes = UInt64(vmStats.free_count) * pageSize
+            result.purgeableBytes = purgeablePages * pageSize
+            result.speculativeBytes = UInt64(vmStats.speculative_count) * pageSize
+            result.pageIns = vmStats.pageins
+            result.pageOuts = vmStats.pageouts
+            result.compressions = vmStats.compressions
+            result.decompressions = vmStats.decompressions
+            result.swapIns = vmStats.swapins
+            result.swapOuts = vmStats.swapouts
             result.usedBytes = used
             result.availableBytes = total >= used ? (total - used) : 0
         }

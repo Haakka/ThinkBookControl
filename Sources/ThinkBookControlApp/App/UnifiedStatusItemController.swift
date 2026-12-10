@@ -176,7 +176,7 @@ final class UnifiedStatusItemController: NSObject, NSMenuDelegate {
 
     func applyAppearance(_ mode: AppAppearanceMode) {
         panel?.appearance = mode.nsAppearance
-        panel?.backgroundColor = TBColor.popoverCanvasNSColor(for: mode)
+        panel?.backgroundColor = .clear
         lastRenderKey = nil
         refresh()
     }
@@ -217,12 +217,16 @@ final class UnifiedStatusItemController: NSObject, NSMenuDelegate {
 
         let popoverPanel = ensurePanel()
         popoverPanel.appearance = store.preferences.appearanceMode.nsAppearance
-        popoverPanel.backgroundColor = TBColor.popoverCanvasNSColor(for: store.preferences.appearanceMode)
+        popoverPanel.backgroundColor = .clear
 
         let controller = NativeMenuBarCardViewController(store: store) { [weak self] _ in
             self?.repositionPanelKeepingTopEdge(relativeTo: button)
         }
         popoverPanel.contentViewController = controller
+        controller.view.wantsLayer = true
+        controller.view.layer?.cornerRadius = 12
+        controller.view.layer?.cornerCurve = .continuous
+        controller.view.layer?.masksToBounds = true
         self.cardController = controller
         controller.update(from: store)
 
@@ -239,24 +243,21 @@ final class UnifiedStatusItemController: NSObject, NSMenuDelegate {
         if let panel {
             return panel
         }
-        let newPanel = NSPanel(
+        // Borderless non-activating panel avoids NSTitlebarContainerView intercepting
+        // first-clicks on the top header controls (console button & tab segmented control).
+        let newPanel = TBPopoverPanel(
             contentRect: NSRect(x: 0, y: 0, width: popoverWidth, height: 223),
-            styleMask: [.titled, .fullSizeContentView, .nonactivatingPanel],
+            styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
         )
-        newPanel.titleVisibility = .hidden
-        newPanel.titlebarAppearsTransparent = true
         newPanel.isMovable = false
         newPanel.isMovableByWindowBackground = false
-        newPanel.standardWindowButton(.closeButton)?.isHidden = true
-        newPanel.standardWindowButton(.miniaturizeButton)?.isHidden = true
-        newPanel.standardWindowButton(.zoomButton)?.isHidden = true
         newPanel.isFloatingPanel = true
         newPanel.level = .popUpMenu
-        newPanel.isOpaque = true
-        newPanel.backgroundColor = TBColor.popoverCanvasNSColor(for: store.preferences.appearanceMode)
-        newPanel.hasShadow = false
+        newPanel.isOpaque = false
+        newPanel.backgroundColor = .clear
+        newPanel.hasShadow = true
         newPanel.hidesOnDeactivate = false
         newPanel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient, .ignoresCycle]
         newPanel.appearance = store.preferences.appearanceMode.nsAppearance
@@ -375,16 +376,15 @@ final class UnifiedStatusItemController: NSObject, NSMenuDelegate {
         for module in key.moduleOrder {
             switch module {
             case .modeIcon:
-                if let symbolName = key.symbolName,
-                   let baseSymbol = NSImage(systemSymbolName: symbolName, accessibilityDescription: "ThinkBook Control")?
-                    .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 12, weight: .semibold)) {
+                if let symbolName = key.symbolName {
                     let tint: NSColor = switch key.symbolTintKind {
                     case 2: .systemRed
                     case 1: .systemOrange
                     default: primaryInk
                     }
-                    let tinted = baseSymbol.tinted(with: tint)
-                    segments.append(.icon(tinted, max(14, ceil(tinted.size.width))))
+                    if let tinted = TBAppKitTheme.symbolImage(symbolName, pointSize: 12, weight: .semibold, color: tint) {
+                        segments.append(.icon(tinted, max(14, ceil(tinted.size.width))))
+                    }
                 }
             case .thermalPower:
                 if key.enabledModules.contains(.thermalPower), !key.thermalPowerText.isEmpty {
@@ -698,15 +698,7 @@ final class UnifiedStatusItemController: NSObject, NSMenuDelegate {
     }
 }
 
-private extension NSImage {
-    func tinted(with color: NSColor) -> NSImage {
-        let img = NSImage(size: size, flipped: false) { rect in
-            self.draw(in: rect)
-            color.set()
-            rect.fill(using: .sourceAtop)
-            return true
-        }
-        img.isTemplate = false
-        return img
-    }
+private final class TBPopoverPanel: NSPanel {
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { false }
 }

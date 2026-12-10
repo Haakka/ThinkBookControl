@@ -1,0 +1,1342 @@
+{
+  "initial" : {
+    "limits" : {
+      "maximum" : {
+        "fan1" : 5500,
+        "fan2" : 5500
+      },
+      "minimum" : {
+        "fan1" : 1500,
+        "fan2" : 1500
+      }
+    },
+    "observeOnly" : false,
+    "profile" : {
+      "batteryHz" : 240,
+      "cpuCurve" : [
+        {
+          "rpm" : 1900,
+          "tempC" : 50
+        },
+        {
+          "rpm" : 2300,
+          "tempC" : 60
+        },
+        {
+          "rpm" : 2900,
+          "tempC" : 70
+        },
+        {
+          "rpm" : 3500,
+          "tempC" : 78
+        },
+        {
+          "rpm" : 4100,
+          "tempC" : 85
+        },
+        {
+          "rpm" : 4700,
+          "tempC" : 91
+        },
+        {
+          "rpm" : 5500,
+          "tempC" : 96
+        }
+      ],
+      "cpuTuning" : {
+        "biosCoTakeover" : false,
+        "coAll" : -15,
+        "fastW" : 75,
+        "slowW" : 65,
+        "stapmW" : 55,
+        "tctlC" : 82
+      },
+      "gpuCurve" : [
+        {
+          "rpm" : 1900,
+          "tempC" : 45
+        },
+        {
+          "rpm" : 2400,
+          "tempC" : 55
+        },
+        {
+          "rpm" : 3000,
+          "tempC" : 63
+        },
+        {
+          "rpm" : 3600,
+          "tempC" : 70
+        },
+        {
+          "rpm" : 4200,
+          "tempC" : 76
+        },
+        {
+          "rpm" : 4800,
+          "tempC" : 83
+        },
+        {
+          "rpm" : 5500,
+          "tempC" : 90
+        }
+      ],
+      "id" : "smart",
+      "name" : "智能",
+      "smoothing" : {
+        "cpuFanIndex" : 0,
+        "emergencyTempC" : 96,
+        "fallDelaySec" : 10,
+        "hysteresisC" : 3,
+        "maxRampDownRPMPerSec" : 100,
+        "maxRampUpRPMPerSec" : 600,
+        "sharedHeatsinkDeltaRPM" : 600,
+        "staleTimeoutSec" : 3,
+        "startupFreshSamples" : 3,
+        "tachMismatchRPM" : 800,
+        "tachMismatchSec" : 5,
+        "tachSpinupGraceSec" : 6
+      }
+    }
+  },
+  "steps" : [
+    {
+      "event" : {
+        "action" : "tick",
+        "countsTowardWarmup" : true,
+        "driverFlags" : 0,
+        "feedforward" : {
+          "fan1" : 0,
+          "fan2" : 0
+        },
+        "fullSpeed" : false,
+        "now" : 1,
+        "rawEcCpuC" : 60,
+        "rawEcCpuSkinC" : 40,
+        "rawEcGpuC" : 55,
+        "rawFan1RPM" : 2300,
+        "rawFan2RPM" : 2300
+      },
+      "expected" : {
+        "action" : "observe",
+        "adminRevoked" : false,
+        "effectiveCpuC" : 60,
+        "effectiveGpuC" : 55,
+        "reason" : "warming up samples (1/3)",
+        "sanitizedEcCpuC" : 60,
+        "sanitizedEcGpuC" : 55,
+        "sanitizedFan1RPM" : 2300,
+        "sanitizedFan2RPM" : 2300,
+        "sensorGlitchesRejected" : 0,
+        "targets" : {
+          "fan1" : 0,
+          "fan2" : 0
+        },
+        "thermalFuseActive" : false
+      },
+      "label" : "step-0-tick"
+    },
+    {
+      "event" : {
+        "action" : "tick",
+        "countsTowardWarmup" : true,
+        "driverFlags" : 0,
+        "feedforward" : {
+          "fan1" : 0,
+          "fan2" : 0
+        },
+        "fullSpeed" : false,
+        "now" : 2,
+        "rawEcCpuC" : 99,
+        "rawEcCpuSkinC" : 40,
+        "rawEcGpuC" : 55,
+        "rawFan1RPM" : 2300,
+        "rawFan2RPM" : 2300
+      },
+      "expected" : {
+        "action" : "observe",
+        "adminRevoked" : false,
+        "effectiveCpuC" : 60,
+        "effectiveGpuC" : 55,
+        "reason" : "warming up samples (2/3)",
+        "sanitizedEcCpuC" : 60,
+        "sanitizedEcGpuC" : 55,
+        "sanitizedFan1RPM" : 2300,
+        "sanitizedFan2RPM" : 2300,
+        "sensorGlitchesRejected" : 1,
+        "targets" : {
+          "fan1" : 0,
+          "fan2" : 0
+        },
+        "thermalFuseActive" : false
+      },
+      "label" : "step-1-tick"
+    },
+    {
+      "event" : {
+        "action" : "tick",
+        "countsTowardWarmup" : true,
+        "driverFlags" : 0,
+        "feedforward" : {
+          "fan1" : 0,
+          "fan2" : 0
+        },
+        "fullSpeed" : false,
+        "now" : 3,
+        "rawEcCpuC" : 62,
+        "rawEcCpuSkinC" : 40,
+        "rawEcGpuC" : 56,
+        "rawFan1RPM" : 2300,
+        "rawFan2RPM" : 2300
+      },
+      "expected" : {
+        "action" : "set",
+        "adminRevoked" : false,
+        "effectiveCpuC" : 62,
+        "effectiveGpuC" : 56,
+        "reason" : "initial active ramp",
+        "sanitizedEcCpuC" : 62,
+        "sanitizedEcGpuC" : 56,
+        "sanitizedFan1RPM" : 2300,
+        "sanitizedFan2RPM" : 2300,
+        "sensorGlitchesRejected" : 1,
+        "targets" : {
+          "fan1" : 2400,
+          "fan2" : 2500
+        },
+        "thermalFuseActive" : false
+      },
+      "label" : "step-2-tick"
+    },
+    {
+      "event" : {
+        "action" : "tick",
+        "countsTowardWarmup" : true,
+        "driverFlags" : 0,
+        "feedforward" : {
+          "fan1" : 0,
+          "fan2" : 0
+        },
+        "fullSpeed" : false,
+        "now" : 4,
+        "rawEcCpuC" : 78,
+        "rawEcCpuSkinC" : 40,
+        "rawEcGpuC" : 58,
+        "rawFan1RPM" : 2700,
+        "rawFan2RPM" : 2500
+      },
+      "expected" : {
+        "action" : "set",
+        "adminRevoked" : false,
+        "effectiveCpuC" : 78,
+        "effectiveGpuC" : 58,
+        "reason" : "active closed-loop",
+        "sanitizedEcCpuC" : 78,
+        "sanitizedEcGpuC" : 58,
+        "sanitizedFan1RPM" : 2700,
+        "sanitizedFan2RPM" : 2500,
+        "sensorGlitchesRejected" : 1,
+        "targets" : {
+          "fan1" : 3000,
+          "fan2" : 2900
+        },
+        "thermalFuseActive" : false
+      },
+      "label" : "step-3-tick"
+    },
+    {
+      "event" : {
+        "action" : "tick",
+        "countsTowardWarmup" : true,
+        "driverFlags" : 0,
+        "feedforward" : {
+          "fan1" : 0,
+          "fan2" : 0
+        },
+        "fullSpeed" : false,
+        "now" : 5,
+        "rawEcCpuC" : 78,
+        "rawEcCpuSkinC" : 40,
+        "rawEcGpuC" : 58,
+        "rawFan1RPM" : 3300,
+        "rawFan2RPM" : 2800
+      },
+      "expected" : {
+        "action" : "set",
+        "adminRevoked" : false,
+        "effectiveCpuC" : 78,
+        "effectiveGpuC" : 58,
+        "reason" : "active closed-loop",
+        "sanitizedEcCpuC" : 78,
+        "sanitizedEcGpuC" : 58,
+        "sanitizedFan1RPM" : 3300,
+        "sanitizedFan2RPM" : 2800,
+        "sensorGlitchesRejected" : 1,
+        "targets" : {
+          "fan1" : 3500,
+          "fan2" : 2900
+        },
+        "thermalFuseActive" : false
+      },
+      "label" : "step-4-tick"
+    },
+    {
+      "event" : {
+        "action" : "tick",
+        "countsTowardWarmup" : true,
+        "driverFlags" : 0,
+        "feedforward" : {
+          "fan1" : 0,
+          "fan2" : 0
+        },
+        "fullSpeed" : false,
+        "now" : 6,
+        "rawEcCpuC" : 70,
+        "rawEcCpuSkinC" : 40,
+        "rawEcGpuC" : 55,
+        "rawFan1RPM" : 3500,
+        "rawFan2RPM" : 2900
+      },
+      "expected" : {
+        "action" : "set",
+        "adminRevoked" : false,
+        "effectiveCpuC" : 70,
+        "effectiveGpuC" : 55,
+        "reason" : "active closed-loop",
+        "sanitizedEcCpuC" : 70,
+        "sanitizedEcGpuC" : 55,
+        "sanitizedFan1RPM" : 3500,
+        "sanitizedFan2RPM" : 2900,
+        "sensorGlitchesRejected" : 1,
+        "targets" : {
+          "fan1" : 3500,
+          "fan2" : 2900
+        },
+        "thermalFuseActive" : false
+      },
+      "label" : "step-5-tick"
+    },
+    {
+      "event" : {
+        "action" : "tick",
+        "countsTowardWarmup" : true,
+        "driverFlags" : 0,
+        "feedforward" : {
+          "fan1" : 0,
+          "fan2" : 0
+        },
+        "fullSpeed" : false,
+        "now" : 15,
+        "rawEcCpuC" : 70,
+        "rawEcCpuSkinC" : 40,
+        "rawEcGpuC" : 55,
+        "rawFan1RPM" : 3500,
+        "rawFan2RPM" : 2900
+      },
+      "expected" : {
+        "action" : "set",
+        "adminRevoked" : false,
+        "effectiveCpuC" : 70,
+        "effectiveGpuC" : 55,
+        "reason" : "active closed-loop",
+        "sanitizedEcCpuC" : 70,
+        "sanitizedEcGpuC" : 55,
+        "sanitizedFan1RPM" : 3500,
+        "sanitizedFan2RPM" : 2900,
+        "sensorGlitchesRejected" : 1,
+        "targets" : {
+          "fan1" : 3500,
+          "fan2" : 2900
+        },
+        "thermalFuseActive" : false
+      },
+      "label" : "step-6-tick"
+    },
+    {
+      "event" : {
+        "action" : "tick",
+        "countsTowardWarmup" : true,
+        "driverFlags" : 0,
+        "feedforward" : {
+          "fan1" : 0,
+          "fan2" : 0
+        },
+        "fullSpeed" : false,
+        "now" : 16,
+        "rawEcCpuC" : 70,
+        "rawEcCpuSkinC" : 40,
+        "rawEcGpuC" : 55,
+        "rawFan1RPM" : 3500,
+        "rawFan2RPM" : 2900
+      },
+      "expected" : {
+        "action" : "set",
+        "adminRevoked" : false,
+        "effectiveCpuC" : 70,
+        "effectiveGpuC" : 55,
+        "reason" : "active closed-loop",
+        "sanitizedEcCpuC" : 70,
+        "sanitizedEcGpuC" : 55,
+        "sanitizedFan1RPM" : 3500,
+        "sanitizedFan2RPM" : 2900,
+        "sensorGlitchesRejected" : 1,
+        "targets" : {
+          "fan1" : 3400,
+          "fan2" : 2800
+        },
+        "thermalFuseActive" : false
+      },
+      "label" : "step-7-tick"
+    },
+    {
+      "event" : {
+        "action" : "setManual",
+        "durationSec" : 15,
+        "fan1RPM" : 2200,
+        "fan2RPM" : 2200,
+        "now" : 17
+      },
+      "expected" : {
+        "action" : "observe",
+        "adminRevoked" : false,
+        "reason" : "command",
+        "sensorGlitchesRejected" : 1,
+        "targets" : {
+          "fan1" : 0,
+          "fan2" : 0
+        },
+        "thermalFuseActive" : false
+      },
+      "label" : "step-8-setManual"
+    },
+    {
+      "event" : {
+        "action" : "tick",
+        "countsTowardWarmup" : true,
+        "driverFlags" : 0,
+        "feedforward" : {
+          "fan1" : 0,
+          "fan2" : 0
+        },
+        "fullSpeed" : false,
+        "now" : 18,
+        "rawEcCpuC" : 72,
+        "rawEcCpuSkinC" : 40,
+        "rawEcGpuC" : 60,
+        "rawFan1RPM" : 2200,
+        "rawFan2RPM" : 2200
+      },
+      "expected" : {
+        "action" : "set",
+        "adminRevoked" : false,
+        "effectiveCpuC" : 72,
+        "effectiveGpuC" : 60,
+        "reason" : "manual fixed RPM",
+        "sanitizedEcCpuC" : 72,
+        "sanitizedEcGpuC" : 60,
+        "sanitizedFan1RPM" : 2200,
+        "sanitizedFan2RPM" : 2200,
+        "sensorGlitchesRejected" : 1,
+        "targets" : {
+          "fan1" : 2200,
+          "fan2" : 2200
+        },
+        "thermalFuseActive" : false
+      },
+      "label" : "step-9-tick"
+    },
+    {
+      "event" : {
+        "action" : "tick",
+        "countsTowardWarmup" : true,
+        "driverFlags" : 0,
+        "feedforward" : {
+          "fan1" : 0,
+          "fan2" : 0
+        },
+        "fullSpeed" : false,
+        "now" : 19,
+        "rawEcCpuC" : 92,
+        "rawEcCpuSkinC" : 40,
+        "rawEcGpuC" : 60,
+        "rawFan1RPM" : 2200,
+        "rawFan2RPM" : 2200
+      },
+      "expected" : {
+        "action" : "set",
+        "adminRevoked" : false,
+        "effectiveCpuC" : 72,
+        "effectiveGpuC" : 60,
+        "reason" : "manual fixed RPM",
+        "sanitizedEcCpuC" : 72,
+        "sanitizedEcGpuC" : 60,
+        "sanitizedFan1RPM" : 2200,
+        "sanitizedFan2RPM" : 2200,
+        "sensorGlitchesRejected" : 2,
+        "targets" : {
+          "fan1" : 2200,
+          "fan2" : 2200
+        },
+        "thermalFuseActive" : false
+      },
+      "label" : "step-10-tick"
+    },
+    {
+      "event" : {
+        "action" : "tick",
+        "countsTowardWarmup" : true,
+        "driverFlags" : 0,
+        "feedforward" : {
+          "fan1" : 0,
+          "fan2" : 0
+        },
+        "fullSpeed" : false,
+        "now" : 20,
+        "rawEcCpuC" : 85,
+        "rawEcCpuSkinC" : 40,
+        "rawEcGpuC" : 88,
+        "rawFan1RPM" : 5000,
+        "rawFan2RPM" : 5000
+      },
+      "expected" : {
+        "action" : "set",
+        "adminRevoked" : false,
+        "effectiveCpuC" : 85,
+        "effectiveGpuC" : 60,
+        "reason" : "manual fixed RPM",
+        "sanitizedEcCpuC" : 85,
+        "sanitizedEcGpuC" : 60,
+        "sanitizedFan1RPM" : 2200,
+        "sanitizedFan2RPM" : 2200,
+        "sensorGlitchesRejected" : 5,
+        "targets" : {
+          "fan1" : 2200,
+          "fan2" : 2200
+        },
+        "thermalFuseActive" : false
+      },
+      "label" : "step-11-tick"
+    },
+    {
+      "event" : {
+        "action" : "tick",
+        "countsTowardWarmup" : true,
+        "driverFlags" : 0,
+        "feedforward" : {
+          "fan1" : 0,
+          "fan2" : 0
+        },
+        "fullSpeed" : false,
+        "now" : 21,
+        "rawEcCpuC" : 85,
+        "rawEcCpuSkinC" : 40,
+        "rawEcGpuC" : 94,
+        "rawFan1RPM" : 5000,
+        "rawFan2RPM" : 5000
+      },
+      "expected" : {
+        "action" : "set",
+        "adminRevoked" : false,
+        "effectiveCpuC" : 85,
+        "effectiveGpuC" : 94,
+        "reason" : "emergency max RPM",
+        "sanitizedEcCpuC" : 85,
+        "sanitizedEcGpuC" : 94,
+        "sanitizedFan1RPM" : 5000,
+        "sanitizedFan2RPM" : 5000,
+        "sensorGlitchesRejected" : 5,
+        "targets" : {
+          "fan1" : 5500,
+          "fan2" : 5500
+        },
+        "thermalFuseActive" : true
+      },
+      "label" : "step-12-tick"
+    },
+    {
+      "event" : {
+        "action" : "clearManual",
+        "now" : 22
+      },
+      "expected" : {
+        "action" : "observe",
+        "adminRevoked" : false,
+        "reason" : "command",
+        "sensorGlitchesRejected" : 5,
+        "targets" : {
+          "fan1" : 0,
+          "fan2" : 0
+        },
+        "thermalFuseActive" : false
+      },
+      "label" : "step-13-clearManual"
+    },
+    {
+      "event" : {
+        "action" : "tick",
+        "countsTowardWarmup" : true,
+        "driverFlags" : 0,
+        "feedforward" : {
+          "fan1" : 0,
+          "fan2" : 0
+        },
+        "fullSpeed" : false,
+        "now" : 22,
+        "rawEcCpuC" : 96,
+        "rawEcCpuSkinC" : 40,
+        "rawEcGpuC" : 70,
+        "rawFan1RPM" : 5500,
+        "rawFan2RPM" : 5500
+      },
+      "expected" : {
+        "action" : "set",
+        "adminRevoked" : false,
+        "effectiveCpuC" : 96,
+        "effectiveGpuC" : 94,
+        "reason" : "emergency max RPM",
+        "sanitizedEcCpuC" : 96,
+        "sanitizedEcGpuC" : 94,
+        "sanitizedFan1RPM" : 5500,
+        "sanitizedFan2RPM" : 5500,
+        "sensorGlitchesRejected" : 6,
+        "targets" : {
+          "fan1" : 5500,
+          "fan2" : 5500
+        },
+        "thermalFuseActive" : false
+      },
+      "label" : "step-14-tick"
+    },
+    {
+      "event" : {
+        "action" : "setProfile",
+        "now" : 23,
+        "profile" : {
+          "batteryHz" : 120,
+          "cpuCurve" : [
+            {
+              "rpm" : 1600,
+              "tempC" : 45
+            },
+            {
+              "rpm" : 2200,
+              "tempC" : 60
+            },
+            {
+              "rpm" : 3100,
+              "tempC" : 75
+            },
+            {
+              "rpm" : 4300,
+              "tempC" : 88
+            },
+            {
+              "rpm" : 5500,
+              "tempC" : 94
+            }
+          ],
+          "cpuTuning" : {
+            "biosCoTakeover" : false,
+            "boostLimitMHz" : 5250,
+            "ccdOffsets" : {
+              "ccd0" : -20,
+              "ccd1" : -16
+            },
+            "coAll" : -12,
+            "fastW" : 85,
+            "slowW" : 72,
+            "stapmW" : 60,
+            "tctlC" : 85
+          },
+          "gpuCurve" : [
+            {
+              "rpm" : 1600,
+              "tempC" : 45
+            },
+            {
+              "rpm" : 2200,
+              "tempC" : 58
+            },
+            {
+              "rpm" : 3200,
+              "tempC" : 70
+            },
+            {
+              "rpm" : 4400,
+              "tempC" : 82
+            },
+            {
+              "rpm" : 5500,
+              "tempC" : 90
+            }
+          ],
+          "id" : "render_silent",
+          "name" : "静音渲染",
+          "smoothing" : {
+            "cpuFanIndex" : 0,
+            "emergencyTempC" : 94,
+            "fallDelaySec" : 12,
+            "hysteresisC" : 3,
+            "maxRampDownRPMPerSec" : 100,
+            "maxRampUpRPMPerSec" : 500,
+            "sharedHeatsinkDeltaRPM" : 500,
+            "staleTimeoutSec" : 3,
+            "startupFreshSamples" : 3,
+            "tachMismatchRPM" : 800,
+            "tachMismatchSec" : 5,
+            "tachSpinupGraceSec" : 6
+          }
+        }
+      },
+      "expected" : {
+        "action" : "observe",
+        "adminRevoked" : false,
+        "reason" : "command",
+        "sensorGlitchesRejected" : 6,
+        "targets" : {
+          "fan1" : 0,
+          "fan2" : 0
+        },
+        "thermalFuseActive" : false
+      },
+      "label" : "step-15-setProfile"
+    },
+    {
+      "event" : {
+        "action" : "tick",
+        "countsTowardWarmup" : true,
+        "driverFlags" : 0,
+        "feedforward" : {
+          "fan1" : 0,
+          "fan2" : 0
+        },
+        "fullSpeed" : false,
+        "now" : 24,
+        "rawEcCpuC" : 94,
+        "rawEcCpuSkinC" : 40,
+        "rawEcGpuC" : 70,
+        "rawFan1RPM" : 5500,
+        "rawFan2RPM" : 5500
+      },
+      "expected" : {
+        "action" : "set",
+        "adminRevoked" : false,
+        "effectiveCpuC" : 94,
+        "effectiveGpuC" : 70,
+        "reason" : "emergency max RPM",
+        "sanitizedEcCpuC" : 94,
+        "sanitizedEcGpuC" : 70,
+        "sanitizedFan1RPM" : 5500,
+        "sanitizedFan2RPM" : 5500,
+        "sensorGlitchesRejected" : 6,
+        "targets" : {
+          "fan1" : 5500,
+          "fan2" : 5500
+        },
+        "thermalFuseActive" : false
+      },
+      "label" : "step-16-tick"
+    },
+    {
+      "event" : {
+        "action" : "setProfile",
+        "now" : 25,
+        "profile" : {
+          "batteryHz" : 240,
+          "cpuCurve" : [
+            {
+              "rpm" : 1900,
+              "tempC" : 50
+            },
+            {
+              "rpm" : 2300,
+              "tempC" : 60
+            },
+            {
+              "rpm" : 2900,
+              "tempC" : 70
+            },
+            {
+              "rpm" : 3500,
+              "tempC" : 78
+            },
+            {
+              "rpm" : 4100,
+              "tempC" : 85
+            },
+            {
+              "rpm" : 4700,
+              "tempC" : 91
+            },
+            {
+              "rpm" : 5500,
+              "tempC" : 96
+            }
+          ],
+          "cpuTuning" : {
+            "biosCoTakeover" : false,
+            "coAll" : -15,
+            "fastW" : 75,
+            "slowW" : 65,
+            "stapmW" : 55,
+            "tctlC" : 82
+          },
+          "gpuCurve" : [
+            {
+              "rpm" : 1900,
+              "tempC" : 45
+            },
+            {
+              "rpm" : 2400,
+              "tempC" : 55
+            },
+            {
+              "rpm" : 3000,
+              "tempC" : 63
+            },
+            {
+              "rpm" : 3600,
+              "tempC" : 70
+            },
+            {
+              "rpm" : 4200,
+              "tempC" : 76
+            },
+            {
+              "rpm" : 4800,
+              "tempC" : 83
+            },
+            {
+              "rpm" : 5500,
+              "tempC" : 90
+            }
+          ],
+          "id" : "smart",
+          "name" : "智能",
+          "smoothing" : {
+            "cpuFanIndex" : 0,
+            "emergencyTempC" : 96,
+            "fallDelaySec" : 10,
+            "hysteresisC" : 3,
+            "maxRampDownRPMPerSec" : 100,
+            "maxRampUpRPMPerSec" : 600,
+            "sharedHeatsinkDeltaRPM" : 600,
+            "staleTimeoutSec" : 3,
+            "startupFreshSamples" : 3,
+            "tachMismatchRPM" : 800,
+            "tachMismatchSec" : 5,
+            "tachSpinupGraceSec" : 6
+          }
+        }
+      },
+      "expected" : {
+        "action" : "observe",
+        "adminRevoked" : false,
+        "reason" : "command",
+        "sensorGlitchesRejected" : 6,
+        "targets" : {
+          "fan1" : 0,
+          "fan2" : 0
+        },
+        "thermalFuseActive" : false
+      },
+      "label" : "step-17-setProfile"
+    },
+    {
+      "event" : {
+        "action" : "triggerBlast",
+        "durationSec" : 4,
+        "now" : 25
+      },
+      "expected" : {
+        "action" : "observe",
+        "adminRevoked" : false,
+        "reason" : "command",
+        "sensorGlitchesRejected" : 6,
+        "targets" : {
+          "fan1" : 0,
+          "fan2" : 0
+        },
+        "thermalFuseActive" : false
+      },
+      "label" : "step-18-triggerBlast"
+    },
+    {
+      "event" : {
+        "action" : "tick",
+        "countsTowardWarmup" : true,
+        "driverFlags" : 0,
+        "feedforward" : {
+          "fan1" : 0,
+          "fan2" : 0
+        },
+        "fullSpeed" : false,
+        "now" : 26,
+        "rawEcCpuC" : 65,
+        "rawEcCpuSkinC" : 40,
+        "rawEcGpuC" : 55,
+        "rawFan1RPM" : 5500,
+        "rawFan2RPM" : 5500
+      },
+      "expected" : {
+        "action" : "set",
+        "adminRevoked" : false,
+        "effectiveCpuC" : 94,
+        "effectiveGpuC" : 55,
+        "reason" : "turbo blast",
+        "sanitizedEcCpuC" : 94,
+        "sanitizedEcGpuC" : 55,
+        "sanitizedFan1RPM" : 5500,
+        "sanitizedFan2RPM" : 5500,
+        "sensorGlitchesRejected" : 7,
+        "targets" : {
+          "fan1" : 5500,
+          "fan2" : 5500
+        },
+        "thermalFuseActive" : false
+      },
+      "label" : "step-19-tick"
+    },
+    {
+      "event" : {
+        "action" : "tick",
+        "countsTowardWarmup" : true,
+        "driverFlags" : 0,
+        "feedforward" : {
+          "fan1" : 0,
+          "fan2" : 0
+        },
+        "fullSpeed" : false,
+        "now" : 29,
+        "rawEcCpuC" : 65,
+        "rawEcCpuSkinC" : 40,
+        "rawEcGpuC" : 55,
+        "rawFan1RPM" : 5500,
+        "rawFan2RPM" : 5500
+      },
+      "expected" : {
+        "action" : "set",
+        "adminRevoked" : false,
+        "effectiveCpuC" : 65,
+        "effectiveGpuC" : 55,
+        "reason" : "active closed-loop",
+        "sanitizedEcCpuC" : 65,
+        "sanitizedEcGpuC" : 55,
+        "sanitizedFan1RPM" : 5500,
+        "sanitizedFan2RPM" : 5500,
+        "sensorGlitchesRejected" : 7,
+        "targets" : {
+          "fan1" : 5200,
+          "fan2" : 5200
+        },
+        "thermalFuseActive" : false
+      },
+      "label" : "step-20-tick"
+    },
+    {
+      "event" : {
+        "action" : "tick",
+        "countsTowardWarmup" : true,
+        "driverFlags" : 0,
+        "feedforward" : {
+          "fan1" : 0,
+          "fan2" : 0
+        },
+        "fullSpeed" : false,
+        "now" : 30,
+        "rawEcCpuSkinC" : 40,
+        "rawEcGpuC" : 55,
+        "rawFan1RPM" : 5400,
+        "rawFan2RPM" : 5400
+      },
+      "expected" : {
+        "action" : "release_auto",
+        "adminRevoked" : false,
+        "effectiveGpuC" : 55,
+        "reason" : "missing EC primary temp sensor",
+        "sanitizedEcGpuC" : 55,
+        "sanitizedFan1RPM" : 5400,
+        "sanitizedFan2RPM" : 5400,
+        "sensorGlitchesRejected" : 7,
+        "targets" : {
+          "fan1" : 0,
+          "fan2" : 0
+        },
+        "thermalFuseActive" : false
+      },
+      "label" : "step-21-tick"
+    },
+    {
+      "event" : {
+        "action" : "tick",
+        "countsTowardWarmup" : true,
+        "driverFlags" : 0,
+        "feedforward" : {
+          "fan1" : 0,
+          "fan2" : 0
+        },
+        "fullSpeed" : false,
+        "now" : 31,
+        "rawEcCpuC" : 70,
+        "rawEcCpuSkinC" : 40,
+        "rawEcGpuC" : 60,
+        "rawFan1RPM" : 3000,
+        "rawFan2RPM" : 3000
+      },
+      "expected" : {
+        "action" : "observe",
+        "adminRevoked" : false,
+        "effectiveCpuC" : 70,
+        "effectiveGpuC" : 60,
+        "reason" : "warming up samples (1/3)",
+        "sanitizedEcCpuC" : 70,
+        "sanitizedEcGpuC" : 60,
+        "sanitizedFan1RPM" : 5400,
+        "sanitizedFan2RPM" : 5400,
+        "sensorGlitchesRejected" : 9,
+        "targets" : {
+          "fan1" : 0,
+          "fan2" : 0
+        },
+        "thermalFuseActive" : false
+      },
+      "label" : "step-22-tick"
+    },
+    {
+      "event" : {
+        "action" : "tick",
+        "countsTowardWarmup" : true,
+        "driverFlags" : 0,
+        "feedforward" : {
+          "fan1" : 0,
+          "fan2" : 0
+        },
+        "fullSpeed" : false,
+        "now" : 32,
+        "rawEcCpuC" : 70,
+        "rawEcCpuSkinC" : 40,
+        "rawEcGpuC" : 60,
+        "rawFan1RPM" : 3000,
+        "rawFan2RPM" : 3000
+      },
+      "expected" : {
+        "action" : "observe",
+        "adminRevoked" : false,
+        "effectiveCpuC" : 70,
+        "effectiveGpuC" : 60,
+        "reason" : "warming up samples (2/3)",
+        "sanitizedEcCpuC" : 70,
+        "sanitizedEcGpuC" : 60,
+        "sanitizedFan1RPM" : 3000,
+        "sanitizedFan2RPM" : 3000,
+        "sensorGlitchesRejected" : 9,
+        "targets" : {
+          "fan1" : 0,
+          "fan2" : 0
+        },
+        "thermalFuseActive" : false
+      },
+      "label" : "step-23-tick"
+    },
+    {
+      "event" : {
+        "action" : "tick",
+        "countsTowardWarmup" : true,
+        "driverFlags" : 0,
+        "feedforward" : {
+          "fan1" : 0,
+          "fan2" : 0
+        },
+        "fullSpeed" : false,
+        "now" : 33,
+        "rawEcCpuC" : 70,
+        "rawEcCpuSkinC" : 40,
+        "rawEcGpuC" : 60,
+        "rawFan1RPM" : 3000,
+        "rawFan2RPM" : 3000
+      },
+      "expected" : {
+        "action" : "set",
+        "adminRevoked" : false,
+        "effectiveCpuC" : 70,
+        "effectiveGpuC" : 60,
+        "reason" : "initial active ramp",
+        "sanitizedEcCpuC" : 70,
+        "sanitizedEcGpuC" : 60,
+        "sanitizedFan1RPM" : 3000,
+        "sanitizedFan2RPM" : 3000,
+        "sensorGlitchesRejected" : 9,
+        "targets" : {
+          "fan1" : 2900,
+          "fan2" : 2800
+        },
+        "thermalFuseActive" : false
+      },
+      "label" : "step-24-tick"
+    },
+    {
+      "event" : {
+        "action" : "tick",
+        "countsTowardWarmup" : true,
+        "driverFlags" : 0,
+        "feedforward" : {
+          "fan1" : 0,
+          "fan2" : 0
+        },
+        "fullSpeed" : false,
+        "now" : 40,
+        "rawEcCpuC" : 70,
+        "rawEcCpuSkinC" : 40,
+        "rawEcGpuC" : 60,
+        "rawFan1RPM" : 1500,
+        "rawFan2RPM" : 3000
+      },
+      "expected" : {
+        "action" : "set",
+        "adminRevoked" : false,
+        "effectiveCpuC" : 70,
+        "effectiveGpuC" : 60,
+        "reason" : "active closed-loop",
+        "sanitizedEcCpuC" : 70,
+        "sanitizedEcGpuC" : 60,
+        "sanitizedFan1RPM" : 1500,
+        "sanitizedFan2RPM" : 3000,
+        "sensorGlitchesRejected" : 9,
+        "targets" : {
+          "fan1" : 2900,
+          "fan2" : 2800
+        },
+        "thermalFuseActive" : false
+      },
+      "label" : "step-25-tick"
+    },
+    {
+      "event" : {
+        "action" : "tick",
+        "countsTowardWarmup" : true,
+        "driverFlags" : 0,
+        "feedforward" : {
+          "fan1" : 0,
+          "fan2" : 0
+        },
+        "fullSpeed" : false,
+        "now" : 44,
+        "rawEcCpuC" : 70,
+        "rawEcCpuSkinC" : 40,
+        "rawEcGpuC" : 60,
+        "rawFan1RPM" : 1500,
+        "rawFan2RPM" : 3000
+      },
+      "expected" : {
+        "action" : "set",
+        "adminRevoked" : false,
+        "effectiveCpuC" : 70,
+        "effectiveGpuC" : 60,
+        "reason" : "active closed-loop",
+        "sanitizedEcCpuC" : 70,
+        "sanitizedEcGpuC" : 60,
+        "sanitizedFan1RPM" : 1500,
+        "sanitizedFan2RPM" : 3000,
+        "sensorGlitchesRejected" : 9,
+        "targets" : {
+          "fan1" : 2900,
+          "fan2" : 2800
+        },
+        "thermalFuseActive" : false
+      },
+      "label" : "step-26-tick"
+    },
+    {
+      "event" : {
+        "action" : "tick",
+        "countsTowardWarmup" : true,
+        "driverFlags" : 0,
+        "feedforward" : {
+          "fan1" : 0,
+          "fan2" : 0
+        },
+        "fullSpeed" : false,
+        "now" : 45,
+        "rawEcCpuC" : 70,
+        "rawEcCpuSkinC" : 40,
+        "rawEcGpuC" : 60,
+        "rawFan1RPM" : 1500,
+        "rawFan2RPM" : 3000
+      },
+      "expected" : {
+        "action" : "release_auto",
+        "adminRevoked" : false,
+        "effectiveCpuC" : 70,
+        "effectiveGpuC" : 60,
+        "faultLatched" : "fan1 tach 1500 < target 2900 for 5s",
+        "reason" : "fan1 tach 1500 < target 2900 for 5s",
+        "sanitizedEcCpuC" : 70,
+        "sanitizedEcGpuC" : 60,
+        "sanitizedFan1RPM" : 1500,
+        "sanitizedFan2RPM" : 3000,
+        "sensorGlitchesRejected" : 9,
+        "targets" : {
+          "fan1" : 0,
+          "fan2" : 0
+        },
+        "thermalFuseActive" : false
+      },
+      "label" : "step-27-tick"
+    },
+    {
+      "event" : {
+        "action" : "clearFault",
+        "now" : 46,
+        "sensorsHealthy" : false
+      },
+      "expected" : {
+        "action" : "observe",
+        "adminRevoked" : false,
+        "clearFaultSucceeded" : false,
+        "faultLatched" : "fan1 tach 1500 < target 2900 for 5s",
+        "reason" : "command",
+        "sensorGlitchesRejected" : 9,
+        "targets" : {
+          "fan1" : 0,
+          "fan2" : 0
+        },
+        "thermalFuseActive" : false
+      },
+      "label" : "step-28-clearFault"
+    },
+    {
+      "event" : {
+        "action" : "clearFault",
+        "now" : 47,
+        "sensorsHealthy" : true
+      },
+      "expected" : {
+        "action" : "observe",
+        "adminRevoked" : false,
+        "clearFaultSucceeded" : true,
+        "reason" : "command",
+        "sensorGlitchesRejected" : 9,
+        "targets" : {
+          "fan1" : 0,
+          "fan2" : 0
+        },
+        "thermalFuseActive" : false
+      },
+      "label" : "step-29-clearFault"
+    },
+    {
+      "event" : {
+        "action" : "tick",
+        "countsTowardWarmup" : true,
+        "driverFlags" : 0,
+        "feedforward" : {
+          "fan1" : 0,
+          "fan2" : 0
+        },
+        "fullSpeed" : false,
+        "now" : 48,
+        "rawEcCpuC" : 65,
+        "rawEcCpuSkinC" : 40,
+        "rawEcGpuC" : 55,
+        "rawFan1RPM" : 2700,
+        "rawFan2RPM" : 2700
+      },
+      "expected" : {
+        "action" : "observe",
+        "adminRevoked" : false,
+        "effectiveCpuC" : 65,
+        "effectiveGpuC" : 55,
+        "reason" : "warming up samples (1/3)",
+        "sanitizedEcCpuC" : 65,
+        "sanitizedEcGpuC" : 55,
+        "sanitizedFan1RPM" : 2700,
+        "sanitizedFan2RPM" : 2700,
+        "sensorGlitchesRejected" : 9,
+        "targets" : {
+          "fan1" : 0,
+          "fan2" : 0
+        },
+        "thermalFuseActive" : false
+      },
+      "label" : "step-30-tick"
+    },
+    {
+      "event" : {
+        "action" : "setProfile",
+        "now" : 49,
+        "profile" : {
+          "cpuCurve" : [
+
+          ],
+          "gpuCurve" : [
+
+          ],
+          "id" : "auto",
+          "name" : "原厂托管",
+          "smoothing" : {
+            "cpuFanIndex" : 0,
+            "emergencyTempC" : 96,
+            "fallDelaySec" : 15,
+            "hysteresisC" : 3,
+            "maxRampDownRPMPerSec" : 100,
+            "maxRampUpRPMPerSec" : 600,
+            "sharedHeatsinkDeltaRPM" : 600,
+            "staleTimeoutSec" : 3,
+            "startupFreshSamples" : 3,
+            "tachMismatchRPM" : 800,
+            "tachMismatchSec" : 5,
+            "tachSpinupGraceSec" : 6
+          }
+        }
+      },
+      "expected" : {
+        "action" : "observe",
+        "adminRevoked" : false,
+        "reason" : "command",
+        "sensorGlitchesRejected" : 9,
+        "targets" : {
+          "fan1" : 0,
+          "fan2" : 0
+        },
+        "thermalFuseActive" : false
+      },
+      "label" : "step-31-setProfile"
+    },
+    {
+      "event" : {
+        "action" : "tick",
+        "countsTowardWarmup" : true,
+        "driverFlags" : 0,
+        "feedforward" : {
+          "fan1" : 0,
+          "fan2" : 0
+        },
+        "fullSpeed" : false,
+        "now" : 50,
+        "rawEcCpuC" : 65,
+        "rawEcCpuSkinC" : 40,
+        "rawEcGpuC" : 55,
+        "rawFan1RPM" : 2700,
+        "rawFan2RPM" : 2700
+      },
+      "expected" : {
+        "action" : "observe",
+        "adminRevoked" : false,
+        "effectiveCpuC" : 65,
+        "effectiveGpuC" : 55,
+        "reason" : "factory EC control",
+        "sanitizedEcCpuC" : 65,
+        "sanitizedEcGpuC" : 55,
+        "sanitizedFan1RPM" : 2700,
+        "sanitizedFan2RPM" : 2700,
+        "sensorGlitchesRejected" : 9,
+        "targets" : {
+          "fan1" : 0,
+          "fan2" : 0
+        },
+        "thermalFuseActive" : false
+      },
+      "label" : "step-32-tick"
+    }
+  ]
+}

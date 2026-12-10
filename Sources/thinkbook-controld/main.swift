@@ -41,7 +41,8 @@ final class ControlDaemon {
     private var nextSmuRestoreAt: TimeInterval = 0
     private var lastSeenSmuWriteAt: TimeInterval?
     private var profileMutation = false
-    private var pendingProfileRollback: CpuTuningConfig?
+    private var pendingProfileRollback: (tuning: CpuTuningConfig, limitsOnly: Bool)?
+    private var pendingTrialBatch: DaemonConfig?
     private var powerEpoch = 0
     private var sleeping = false
     private var stopped = false
@@ -114,7 +115,7 @@ final class ControlDaemon {
 
     private var stableTuning: CpuTuningConfig? {
         guard var tuning = config.activeProfile.cpuTuning?.clamped else { return nil }
-        if probe.state.holdCOAtZero { tuning.coAll = 0 }
+        if probe.state.holdCOAtZero { tuning.useAllCoreCO(0) }
         return tuning
     }
 
@@ -147,6 +148,7 @@ final class ControlDaemon {
 
         thermal.expireOverrides(now: now)
         smu.expireTrial(now: now)
+        if smu.trial == nil { pendingTrialBatch = nil }
         var sample = makeThermalSample(snapshot, now: now, distinctSweep: distinctSweep)
         let coop = cooperativeDecision(snapshot: snapshot, sample: sample, now: now,
                                        gpuPowerSampleAt: nvrm.powerSampleAt, allowWrites: !readOnly)
@@ -198,7 +200,16 @@ final class ControlDaemon {
         }
         if !observe && !readOnly {
             probe.update(telemetry: snapshot, ownsFanLease: fan.ownsLease, now: now)
+            if smu.trial?.candidate.ccdOffsets != nil,
+               !fan.ownsLease || snapshot.thermalFuseActive || snapshot.faultLatched != nil
+                   || snapshot.driverError != nil || snapshot.fullSpeed || snapshot.ecCpuC == nil || snapshot.ecGpuC == nil {
+                cancelActiveTrial()
+            }
             serviceSmu(coop, now: now, fanControlHealthy: decision.action == .set && snapshot.driverError == nil)
+            if !sleeping && !profileMutation && !probe.isBusy {
+                smu.refreshBoostLimit(profile.cpuTuning?.boostLimitMHz, now: now)
+                if mayControlFans { smu.probeCapabilitiesIfNeeded() }
+            }
         }
         latest = snapshot
         latest.health = currentHealth(now: now)
@@ -371,13 +382,13 @@ final class ControlDaemon {
             ecCrossSplW: snapshot.firmwareLimits["cpu_cross_spl_w"], observeOnly: observe || sleeping,
             autoCoBusy: probe.isBusy, smuTrialActive: smu.trialOwnsSmu, smuInhibited: unavailable,
             isEmergency: thermal.isEmergency(sample), isTurboBlast: thermal.turboBlast != nil,
-            isManualFan: thermal.manualFan != nil, currentAppliedSmu: smu.applied,
+            isManualFan: thermal.manualFan != nil, currentAppliedSmu: smu.appliedLimits?.tuning,
             gpuPowerW: snapshot.gpuPowerW, gpuPowerAvgW: snapshot.gpuPowerAvgW,
             gpuPowerLimitW: snapshot.gpuPowerLimitW, gpuUtilPct: snapshot.gpuUtilPct,
             gpuThrottleReasons: snapshot.gpuThrottleReasons, gpuPowerFresh: gpuPowerSampleAt != nil,
             gpuPowerSampleAt: gpuPowerSampleAt
         ), allowSmuWrite: allowWrites && !smu.isBusy && !smuRestorePending && !smu.cooperativeBackoff(now: now)
-            && smu.applied != nil && snapshot.ecCpuC != nil && snapshot.ecGpuC != nil)
+            && smu.appliedLimits != nil && snapshot.ecCpuC != nil && snapshot.ecGpuC != nil)
         if !preview {
             cooperative = evaluation
             if result.shouldRestoreBaseProfile { smuRestorePending = true }
@@ -391,15 +402,12 @@ final class ControlDaemon {
             smuRestorePending = false
             return
         }
-        if smuRestorePending, let applied = smu.applied {
-            var restore = base
-            restore.coAll = applied.coAll
-            restore.biosCoTakeover = applied.biosCoTakeover
-            if restore == applied {
+        if smuRestorePending, let applied = smu.appliedLimits {
+            if CpuPowerLimits(base) == applied {
                 smuRestorePending = false
             } else {
                 guard fanControlHealthy, !smu.inhibited, !SmuController.bootGracePending, now >= nextSmuRestoreAt,
-                      let limits = cooperative.restoreBaseProfile(restore, from: applied, now: Date()) else { return }
+                      let limits = cooperative.restoreBaseProfile(base, from: applied.tuning, now: Date()) else { return }
                 smu.applyLimits(limits) { [weak self] result in
                     guard let self else { return }
                     if case .success = result {
@@ -424,6 +432,9 @@ final class ControlDaemon {
         var status = latest
         status.profileID = config.activeProfile.id
         status.cpuTuning = smu.applied
+        status.cpuPowerLimits = smu.appliedLimits
+        status.cpuBoost = smu.boostStatus
+        status.cpuTuningSupport = smu.tuningSupport
         status.cpuTuningError = smu.lastError
         status.manualFan = thermal.manualFan
         status.turboBlast = thermal.turboBlast
@@ -477,6 +488,14 @@ final class ControlDaemon {
             if method == .getGpuProcesses {
                 return .init(id: request.id, result: .init(status: currentStatus(), gpuProcesses: gpu.readGpuProcesses()))
             }
+            if method == .getCpuTuningReadback {
+                guard !observe, !sleeping, !profileMutation else {
+                    throw IPCError.unavailable("CPU tuning diagnostics require an active daemon")
+                }
+                guard !probe.isBusy else { throw IPCError.unavailable("Cancel the Auto-CO probe first") }
+                let readback = try await smu.readTuning()
+                return .init(id: request.id, result: .init(status: currentStatus(), cpuTuningReadback: readback))
+            }
             let read = [.getStatus, .subscribeTelemetry, .exportDiagnostics].contains(method)
             if !read && (observe || sleeping) {
                 throw IPCError.unavailable(observe ? "Daemon is in observe-only mode" : "System is entering sleep")
@@ -484,6 +503,7 @@ final class ControlDaemon {
             let changesProfile: Bool = [
                 .setProfile, .releaseAutoEC, .saveCustomProfile, .deleteCustomProfile, .updateProfileCurve,
                 .applyCpuTuning, .setBiosCoTakeover, .applyAutoCoRecommendation, .resetCpuCoZero,
+                .setCpuBoostLimit, .testCpuBoostLimit,
             ].contains(method)
             if changesProfile || method == .startAutoCoProbe || method == .confirmTrialMode || method == .setCooperativeConfig {
                 guard !profileMutation else { throw IPCError.unavailable("A profile or CPU tuning change is in progress") }
@@ -491,12 +511,13 @@ final class ControlDaemon {
             if changesProfile { profileMutation = true }
             defer { if changesProfile { profileMutation = false } }
             smu.expireTrial(now: monotonicNow())
+            if smu.trial == nil { pendingTrialBatch = nil }
             try await perform(method, params: request.params ?? .init())
             return .init(id: request.id, result: .init(
                 status: currentStatus(),
                 profiles: [.getStatus, .saveCustomProfile, .deleteCustomProfile, .updateProfileCurve,
                            .setCooperativeConfig, .applyCpuTuning, .confirmTrialMode, .cancelTrialMode,
-                           .setBiosCoTakeover, .applyAutoCoRecommendation, .resetCpuCoZero].contains(method)
+                           .setBiosCoTakeover, .applyAutoCoRecommendation, .resetCpuCoZero, .setCpuBoostLimit].contains(method)
                     ? config.profiles : nil,
                 config: [.getStatus, .exportDiagnostics, .setCooperativeConfig].contains(method) ? config : nil,
                 subscribed: method == .subscribeTelemetry ? true : nil
@@ -511,7 +532,7 @@ final class ControlDaemon {
 
     private func perform(_ method: IPCMethod, params: IPCParameters) async throws {
         switch method {
-        case .getStatus, .getGpuProcesses, .subscribeTelemetry, .exportDiagnostics:
+        case .getStatus, .getGpuProcesses, .getCpuTuningReadback, .subscribeTelemetry, .exportDiagnostics:
             return
 
         case .setCooperativeConfig:
@@ -556,11 +577,24 @@ final class ControlDaemon {
                 throw IPCError.invalidParameters("Invalid custom profile or reserved ID")
             }
             profile.cpuTuning = profile.cpuTuning?.clamped
+            if let limit = profile.cpuTuning?.boostLimitMHz,
+               !config.profiles.contains(where: { $0.cpuTuning?.boostLimitMHz == limit }) {
+                throw IPCError.invalidParameters("Verify and save a new Fmax in CPU tuning first")
+            }
+            if let offsets = profile.cpuTuning?.ccdOffsets,
+               !config.profiles.contains(where: { $0.cpuTuning?.ccdOffsets == offsets }) {
+                throw IPCError.invalidParameters("Apply and confirm new per-CCD settings in CPU tuning first")
+            }
             if profile.id == config.activeProfileID {
                 try requireCpuIdle()
-                if let tuning = profile.cpuTuning, let stable = stableTuning,
-                   !config.biosCoTakeover && tuning.coAll < stable.coAll {
-                    throw IPCError.invalidParameters("Use applyCpuTuning to trial a more negative CO on the active profile")
+                guard profile.cpuTuning?.boostLimitMHz == config.activeProfile.cpuTuning?.boostLimitMHz else {
+                    throw IPCError.invalidParameters("Use setCpuBoostLimit to edit Fmax on the active profile")
+                }
+                if var tuning = profile.cpuTuning, let stable = stableTuning {
+                    tuning.biosCoTakeover = config.biosCoTakeover
+                    if tuning.requiresCurveTrial(comparedWith: stable) {
+                        throw IPCError.invalidParameters("Use applyCpuTuning to trial a more negative CO on the active profile")
+                    }
                 }
             }
             var next = config
@@ -620,15 +654,52 @@ final class ControlDaemon {
             try requireCpuIdle()
             try await applyCpuTuning(tuning)
 
+        case .setCpuBoostLimit, .testCpuBoostLimit:
+            if let profileID = params.profileID, profileID != config.activeProfileID {
+                throw IPCError.unavailable("The active profile changed before the Fmax request")
+            }
+            try requireCpuIdle()
+            if method == .setCpuBoostLimit, params.enabled == false, params.boostLimitMHz == nil {
+                try await changeBoostLimit(nil, test: false)
+            } else {
+                guard let mhz = params.boostLimitMHz, CpuTuningConfig.boostLimitRange.contains(mhz),
+                      params.enabled != false else {
+                    throw IPCError.invalidParameters("Fmax must be in 4000...5450 MHz")
+                }
+                try await changeBoostLimit(mhz, test: method == .testCpuBoostLimit)
+            }
+
         case .confirmTrialMode:
             guard let trial = smu.trial, trial.profileID == config.activeProfileID else {
+                pendingTrialBatch = nil
                 throw IPCError.unavailable("No active CPU tuning trial")
             }
-            try storeTuning(trial.candidate, releaseRecoveryHold: !trial.candidate.biosCoTakeover)
+            let batch = pendingTrialBatch
+            let previousBoost = config.activeProfile.cpuTuning?.boostLimitMHz
+            let desiredBoost = trial.candidate.boostLimitMHz
+            let updateBoost = smu.tuningSupport.fmax.isSupported && desiredBoost != previousBoost
+            if updateBoost {
+                try await smu.setBoostLimit(desiredBoost)
+            }
+            do {
+                if let batch {
+                    try probe.clearRecoveryHold()
+                    try persist(batch)
+                    pendingTrialBatch = nil
+                    if let activeFinal = batch.activeProfile.cpuTuning, activeFinal.clamped != trial.candidate.clamped {
+                        try await smu.applyProfile(activeFinal)
+                    }
+                } else {
+                    try storeTuning(trial.candidate, releaseRecoveryHold: !trial.candidate.biosCoTakeover)
+                }
+            } catch {
+                if updateBoost { try? await smu.setBoostLimit(previousBoost) }
+                throw error
+            }
             smu.confirmTrial()
 
         case .cancelTrialMode:
-            smu.cancelTrial()
+            cancelActiveTrial()
 
         case .setBiosCoTakeover:
             guard let enabled = params.enabled else { throw IPCError.invalidParameters("enabled is required") }
@@ -643,23 +714,99 @@ final class ControlDaemon {
             guard let stableTuning, let mode = params.mode else {
                 throw IPCError.invalidParameters("A managed profile and probe mode are required")
             }
+            if stableTuning.ccdOffsets != nil, smu.applied?.ccdOffsets != stableTuning.ccdOffsets {
+                throw IPCError.unavailable("Per-CCD Auto-CO requires confirmed offsets on the active profile")
+            }
             guard latest.ecCpuC != nil, latest.ecGpuC != nil, !latest.fullSpeed, fan.ownsLease,
                   (latest.ecCpuC ?? 0) < 92, (latest.effectiveGpuC ?? 0) < 88 else {
                 throw IPCError.unavailable("Auto-CO requires live fan control and cool EC sensors")
             }
-            try await probe.start(mode, tuning: stableTuning)
+            let sweepProfiles: [ScenarioProfile] = mode.sweepsAllProfiles
+                ? ["eco", "office", "smart", "beast"].compactMap { id in
+                    config.profiles.first { $0.id == id && $0.cpuTuning != nil }
+                }
+                : [config.activeProfile]
+            let includeFmax = smu.tuningSupport.fmax.isSupported
+            let forcePerCcd = mode == .deep && smu.tuningSupport.perCcd.isSupported
+            try await probe.start(
+                mode, tuning: stableTuning,
+                profiles: sweepProfiles.isEmpty ? [config.activeProfile] : sweepProfiles,
+                includeFmax: includeFmax, includeCombinedVerify: true, forcePerCcd: forcePerCcd
+            )
 
         case .cancelAutoCoProbe:
             probe.cancel()
 
         case .applyAutoCoRecommendation:
             try requireCpuIdle()
-            guard var tuning = stableTuning, !tuning.biosCoTakeover,
-                  let recommendation = probe.state.recommendedCO else {
+            guard var tuning = stableTuning, !tuning.biosCoTakeover else {
                 throw IPCError.unavailable("No applicable Auto-CO recommendation")
             }
-            tuning.coAll = recommendation
-            try await applyCpuTuning(tuning)
+            if params.applyAllProfiles == true, !probe.state.profileRecommendations.isEmpty {
+                var next = config
+                var updatedActive: CpuTuningConfig?
+                var anyProfileNeedsTrial = false
+                for rec in probe.state.profileRecommendations {
+                    guard var profile = next.profiles.first(where: { $0.id == rec.profileID }),
+                          let oldTuning = profile.cpuTuning else { continue }
+                    var profileTuning = oldTuning
+                    if let offsets = rec.recommendedCcdOffsets {
+                        profileTuning.ccdOffsets = offsets
+                    } else if let co = rec.recommendedCO {
+                        profileTuning.useAllCoreCO(co)
+                    }
+                    if smu.tuningSupport.fmax.isSupported {
+                        profileTuning.boostLimitMHz = rec.recommendedBoostLimitMHz
+                    }
+                    let clamped = profileTuning.clamped
+                    let appliedForCheck = rec.profileID == config.activeProfileID ? smu.applied : oldTuning
+                    if clamped.requiresCurveTrial(comparedWith: oldTuning, applied: appliedForCheck) {
+                        anyProfileNeedsTrial = true
+                    }
+                    profile.cpuTuning = clamped
+                    next.store(profile)
+                    if profile.id == next.activeProfileID {
+                        updatedActive = clamped
+                    }
+                }
+                let activeToApply = updatedActive ?? tuning
+                if anyProfileNeedsTrial {
+                    // Trial the deepest CO across the batch so inactive profiles never persist an untested deeper offset.
+                    var trialCandidate = activeToApply
+                    for rec in probe.state.profileRecommendations {
+                        if let offsets = rec.recommendedCcdOffsets {
+                            let cur = trialCandidate.ccdOffsets ?? .init(ccd0: trialCandidate.coAll, ccd1: trialCandidate.coAll)
+                            trialCandidate.ccdOffsets = .init(ccd0: min(cur.ccd0, offsets.ccd0), ccd1: min(cur.ccd1, offsets.ccd1))
+                        } else if let co = rec.recommendedCO, trialCandidate.ccdOffsets == nil {
+                            trialCandidate.useAllCoreCO(min(trialCandidate.coAll, co))
+                        }
+                    }
+                    try await applyCpuTuning(trialCandidate, updateBoostLimit: true, forceTrial: true)
+                    pendingTrialBatch = next
+                } else {
+                    try await applyAndCommit(activeToApply, prior: stableTuning) {
+                        try probe.clearRecoveryHold()
+                        try persist(next)
+                    }
+                    if smu.tuningSupport.fmax.isSupported {
+                        try await smu.setBoostLimit(activeToApply.boostLimitMHz)
+                    }
+                }
+            } else {
+                let profileRec = probe.state.profileRecommendations.first { $0.profileID == config.activeProfileID }
+                if let offsets = profileRec?.recommendedCcdOffsets ?? probe.state.recommendedCcdOffsets {
+                    tuning.ccdOffsets = offsets
+                } else if let recommendation = profileRec?.recommendedCO ?? probe.state.recommendedCO {
+                    tuning.useAllCoreCO(recommendation)
+                } else {
+                    throw IPCError.unavailable("No applicable Auto-CO recommendation")
+                }
+                let updateBoost = smu.tuningSupport.fmax.isSupported && profileRec != nil
+                if let profileRec, smu.tuningSupport.fmax.isSupported {
+                    tuning.boostLimitMHz = profileRec.recommendedBoostLimitMHz
+                }
+                try await applyCpuTuning(tuning, updateBoostLimit: updateBoost)
+            }
 
         case .dismissAutoCoResult:
             try probe.dismiss()
@@ -668,7 +815,7 @@ final class ControlDaemon {
             try requireCpuIdle()
             guard !config.biosCoTakeover else { throw IPCError.unavailable("BIOS controls Curve Optimizer") }
             if var tuning = stableTuning {
-                tuning.coAll = 0
+                tuning.useAllCoreCO(0)
                 try await applyAndStoreTuning(tuning, releaseRecoveryHold: true)
             } else { try await smu.resetCO() }
         }
@@ -677,7 +824,7 @@ final class ControlDaemon {
     private func selectProfile(_ profile: ScenarioProfile) async throws {
         if profile.isFactoryAuto {
             if probe.isBusy { probe.cancel(reason: "Factory EC control selected.") }
-            smu.cancelTrial()
+            cancelActiveTrial()
             thermal.clearManualFan()
             thermal.cancelTurboBlast()
             thermal.resetControlState()
@@ -727,12 +874,15 @@ final class ControlDaemon {
         let newProfile = next.activeProfile
         let priorTuning = stableTuning
         if oldProfile.cpuTuning != newProfile.cpuTuning, var tuning = newProfile.cpuTuning, !probe.isBusy {
-            if probe.state.holdCOAtZero { tuning.coAll = 0 }
+            if probe.state.holdCOAtZero { tuning.useAllCoreCO(0) }
             if smu.inhibited || SmuController.bootGracePending {
                 smu.forgetApplied()
                 try persist(next)
             } else {
-                try await applyAndCommit(tuning, prior: priorTuning) { try persist(next) }
+                let limitsOnly = priorTuning.map { tuning.hasSameCurve(as: $0) } ?? false
+                try await applyAndCommit(tuning, prior: priorTuning, limitsOnly: limitsOnly, allowCurveFallback: true) {
+                    try persist(next)
+                }
             }
         } else {
             try persist(next)
@@ -786,36 +936,90 @@ final class ControlDaemon {
         return seconds
     }
 
-    private func applyCpuTuning(_ requested: CpuTuningConfig) async throws {
+    private func applyCpuTuning(_ requested: CpuTuningConfig, updateBoostLimit: Bool = false,
+                                forceTrial: Bool = false) async throws {
         guard let previous = stableTuning else { throw IPCError.unavailable("Select a managed profile to tune the CPU") }
         var tuning = requested.clamped
+        if !updateBoostLimit {
+            tuning.boostLimitMHz = previous.boostLimitMHz
+        }
         tuning.biosCoTakeover = config.biosCoTakeover
-        if tuning.biosCoTakeover { tuning.coAll = config.activeProfile.cpuTuning?.coAll ?? 0 }
-        if !tuning.biosCoTakeover && tuning.coAll < previous.coAll {
-            try await smu.beginTrial(profileID: config.activeProfileID, candidate: tuning, previous: previous)
+        if tuning.biosCoTakeover {
+            tuning.useAllCoreCO(previous.coAll)
+            tuning.ccdOffsets = previous.ccdOffsets
+        }
+        if forceTrial || tuning.requiresCurveTrial(comparedWith: previous, applied: smu.applied) {
+            if tuning.ccdOffsets != nil {
+                _ = try requireFanControl()
+                guard fan.ownsLease, (latest.ecCpuC ?? 92) < 92, (latest.effectiveGpuC ?? 88) < 88 else {
+                    throw IPCError.unavailable("Per-CCD trials require live fan control and cool EC sensors")
+                }
+            }
+            var rollback = previous
+            if let fallback = smu.tuningSupport.allCoreFallbackCO { rollback.useAllCoreCO(fallback) }
+            pendingTrialBatch = nil
+            try await smu.beginTrial(profileID: config.activeProfileID, candidate: tuning, previous: rollback)
         } else {
-            try await applyAndStoreTuning(tuning, releaseRecoveryHold: !tuning.biosCoTakeover)
+            let limitsOnly = tuning.hasSameCurve(as: previous)
+            let boostChanged = updateBoostLimit && tuning.boostLimitMHz != previous.boostLimitMHz
+            if boostChanged {
+                try await smu.setBoostLimit(tuning.boostLimitMHz)
+            }
+            do {
+                try await applyAndStoreTuning(tuning, releaseRecoveryHold: !tuning.biosCoTakeover, limitsOnly: limitsOnly)
+            } catch {
+                if boostChanged { try? await smu.setBoostLimit(previous.boostLimitMHz) }
+                throw error
+            }
         }
     }
 
-    private func applyAndStoreTuning(_ tuning: CpuTuningConfig, releaseRecoveryHold: Bool) async throws {
-        try await applyAndCommit(tuning, prior: stableTuning) {
+    private func changeBoostLimit(_ requested: Int?, test: Bool) async throws {
+        guard var tuning = config.activeProfile.cpuTuning else {
+            throw IPCError.unavailable("Select a managed profile to tune Fmax")
+        }
+        let previous = tuning.boostLimitMHz
+        if test, requested == previous { throw IPCError.invalidParameters("Choose a different limit to test an Fmax change") }
+        let epoch = powerEpoch
+        do {
+            try await smu.setBoostLimit(requested)
+            guard epoch == powerEpoch else { throw IPCError.unavailable("Fmax change was interrupted") }
+            if test {
+                try await smu.setBoostLimit(previous)
+            } else {
+                var next = config
+                var profile = next.activeProfile
+                tuning.boostLimitMHz = requested
+                profile.cpuTuning = tuning
+                next.store(profile)
+                try persist(next)
+            }
+        } catch {
+            if epoch == powerEpoch { try? await smu.setBoostLimit(previous) }
+            throw error
+        }
+    }
+
+    private func applyAndStoreTuning(_ tuning: CpuTuningConfig, releaseRecoveryHold: Bool, limitsOnly: Bool = false) async throws {
+        try await applyAndCommit(tuning, prior: stableTuning, limitsOnly: limitsOnly) {
             try storeTuning(tuning, releaseRecoveryHold: releaseRecoveryHold)
         }
     }
 
-    private func applyAndCommit(_ tuning: CpuTuningConfig, prior: CpuTuningConfig?, commit: () throws -> Void) async throws {
+    private func applyAndCommit(_ tuning: CpuTuningConfig, prior: CpuTuningConfig?, limitsOnly: Bool = false,
+                                allowCurveFallback: Bool = false,
+                                commit: () throws -> Void) async throws {
         let epoch = powerEpoch
-        pendingProfileRollback = prior
+        pendingProfileRollback = prior.map { ($0, limitsOnly) }
         defer { pendingProfileRollback = nil }
         do {
-            try await smu.applyProfile(tuning)
+            try await smu.applyProfile(tuning, limitsOnly: limitsOnly, allowCurveFallback: allowCurveFallback)
             guard epoch == powerEpoch else { throw IPCError.unavailable("CPU tuning was interrupted") }
             try commit()
         } catch {
             if epoch == powerEpoch, let prior = pendingProfileRollback {
                 pendingProfileRollback = nil
-                await smu.rollback(prior)
+                await smu.rollback(prior.tuning, limitsOnly: prior.limitsOnly)
             }
             throw error
         }
@@ -903,7 +1107,8 @@ final class ControlDaemon {
         gpu.stop()
         fan.relinquishLease()
         fan.close()
-        interruptTuning(reason: "The daemon stopped during the probe.")
+        interruptTuning(reason: "The daemon stopped during the probe.", restoreProfileBoost: false)
+        if !observe { smu.restoreBoostOnShutdown() }
         rapl.reset()
         if powerNotifier != 0 { IODeregisterForSystemPower(&powerNotifier) }
         if powerConnection != 0 { IOServiceClose(powerConnection) }
@@ -911,14 +1116,19 @@ final class ControlDaemon {
         smu.afterQueuedWrites { exit(EXIT_SUCCESS) }
     }
 
-    private func interruptTuning(reason: String) {
+    private func cancelActiveTrial() {
+        pendingTrialBatch = nil
+        smu.cancelTrial()
+    }
+
+    private func interruptTuning(reason: String, restoreProfileBoost: Bool = true) {
         powerEpoch += 1
         guard !observe else { return }
-        probe.cancel(reason: reason, immediateRestore: true)
-        smu.cancelTrial()
+        probe.cancel(reason: reason, immediateRestore: true, restoreBoost: restoreProfileBoost)
+        cancelActiveTrial()
         if let prior = pendingProfileRollback {
             pendingProfileRollback = nil
-            smu.applyProfile(prior) { _ in }
+            smu.applyProfile(prior.tuning, limitsOnly: prior.limitsOnly) { _ in }
         }
     }
 

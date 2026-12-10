@@ -1,0 +1,204 @@
+{
+  "baseline" : {
+    "allCoreScore" : 950000,
+    "co" : 0,
+    "meanCpuTempC" : 76.2,
+    "meanFanRPM" : 3300,
+    "meanPackagePowerW" : 65,
+    "singleCoreScore" : 34500
+  },
+  "bootID" : "BOOT-UUID-0001",
+  "combinedResult" : {
+    "allCoreScore" : 989000,
+    "co" : 0,
+    "meanCpuTempC" : 74.5,
+    "meanFanRPM" : 3350,
+    "meanPackagePowerW" : 65,
+    "singleCoreScore" : 35300
+  },
+  "completedCcd0" : {
+    "baseline" : {
+      "allCoreScore" : 950000,
+      "co" : 0,
+      "meanCpuTempC" : 76.2,
+      "meanFanRPM" : 3300,
+      "meanPackagePowerW" : 65,
+      "singleCoreScore" : 34500
+    },
+    "failedCO" : -20,
+    "recommendedCO" : -18,
+    "steps" : [
+      {
+        "allCoreScore" : 965000,
+        "co" : -10,
+        "meanCpuTempC" : 75.5,
+        "meanFanRPM" : 3300,
+        "meanPackagePowerW" : 65,
+        "singleCoreScore" : 34800
+      },
+      {
+        "allCoreScore" : 978000,
+        "co" : -15,
+        "meanCpuTempC" : 75,
+        "meanFanRPM" : 3300,
+        "meanPackagePowerW" : 65,
+        "singleCoreScore" : 35050
+      },
+      {
+        "allCoreScore" : 984000,
+        "co" : -18,
+        "meanCpuTempC" : 74.8,
+        "meanFanRPM" : 3300,
+        "meanPackagePowerW" : 65,
+        "singleCoreScore" : 35200
+      }
+    ]
+  },
+  "currentFmaxPoints" : [
+
+  ],
+  "failedCO" : -22,
+  "fmaxCandidateIndex" : 0,
+  "fmaxProfileIndex" : 0,
+  "fmaxTargets" : [
+    {
+      "profileID" : "eco",
+      "profileName" : "省电",
+      "stapmW" : 25
+    },
+    {
+      "profileID" : "office",
+      "profileName" : "办公",
+      "stapmW" : 40
+    },
+    {
+      "profileID" : "smart",
+      "profileName" : "智能",
+      "stapmW" : 55
+    },
+    {
+      "profileID" : "beast",
+      "profileName" : "野兽",
+      "stapmW" : 85
+    }
+  ],
+  "holdCOAtZero" : false,
+  "includeCombinedVerify" : true,
+  "lastPassedCO" : -20,
+  "mode" : "deep",
+  "profileRecommendations" : [
+    {
+      "clockStretchingDetected" : true,
+      "fmaxPoints" : [
+        {
+          "allCoreFanRPM" : 2100,
+          "allCoreMeanTempC" : 67,
+          "allCorePowerW" : 25,
+          "allCoreScore" : 305000,
+          "clockStretched" : false,
+          "mhz" : 4500,
+          "singleCorePeakTempC" : 67,
+          "singleCorePowerW" : 25.1,
+          "singleCoreScore" : 24500
+        },
+        {
+          "allCoreFanRPM" : 2100,
+          "allCoreMeanTempC" : 67,
+          "allCorePowerW" : 25,
+          "allCoreScore" : 304700,
+          "clockStretched" : false,
+          "mhz" : 4750,
+          "singleCorePeakTempC" : 67,
+          "singleCorePowerW" : 25.2,
+          "singleCoreScore" : 24800
+        },
+        {
+          "allCoreFanRPM" : 2100,
+          "allCoreMeanTempC" : 67.2,
+          "allCorePowerW" : 25.1,
+          "allCoreScore" : 262700,
+          "clockStretched" : true,
+          "mhz" : 5450,
+          "singleCorePeakTempC" : 68,
+          "singleCorePowerW" : 25.2,
+          "singleCoreScore" : 18700
+        }
+      ],
+      "profileID" : "eco",
+      "profileName" : "省电",
+      "rationale" : "低功耗高频段检测到 Clock Stretching，已自动回退保守 CO 并封顶 4750 MHz。",
+      "recommendedBoostLimitMHz" : 4750,
+      "recommendedCcdOffsets" : {
+        "ccd0" : -15,
+        "ccd1" : -15
+      }
+    },
+    {
+      "clockStretchingDetected" : false,
+      "fmaxPoints" : [
+        {
+          "allCoreFanRPM" : 3400,
+          "allCoreMeanTempC" : 75.2,
+          "allCorePowerW" : 69.9,
+          "allCoreScore" : 966921,
+          "clockStretched" : false,
+          "mhz" : 5250,
+          "singleCorePeakTempC" : 74,
+          "singleCorePowerW" : 48.1,
+          "singleCoreScore" : 34954
+        },
+        {
+          "allCoreFanRPM" : 3445,
+          "allCoreMeanTempC" : 75.3,
+          "allCorePowerW" : 69.9,
+          "allCoreScore" : 966778,
+          "clockStretched" : false,
+          "mhz" : 5450,
+          "singleCorePeakTempC" : 78,
+          "singleCorePowerW" : 61.5,
+          "singleCoreScore" : 36476
+        }
+      ],
+      "profileID" : "smart",
+      "profileName" : "智能",
+      "rationale" : "5250 MHz 保留满全核性能，同时比不限频单核省约 13 W。",
+      "recommendedBoostLimitMHz" : 5250,
+      "recommendedCcdOffsets" : {
+        "ccd0" : -18,
+        "ccd1" : -16
+      }
+    }
+  ],
+  "recommendedBoostLimitMHz" : 5250,
+  "recommendedCcdOffsets" : {
+    "ccd0" : -18,
+    "ccd1" : -16
+  },
+  "status" : "completed",
+  "steps" : [
+    {
+      "allCoreScore" : 965000,
+      "co" : -10,
+      "meanCpuTempC" : 75.5,
+      "meanFanRPM" : 3300,
+      "meanPackagePowerW" : 65,
+      "singleCoreScore" : 34800
+    },
+    {
+      "allCoreScore" : 978000,
+      "co" : -15,
+      "meanCpuTempC" : 75,
+      "meanFanRPM" : 3300,
+      "meanPackagePowerW" : 65,
+      "singleCoreScore" : 35050
+    },
+    {
+      "allCoreScore" : 984000,
+      "co" : -18,
+      "meanCpuTempC" : 74.8,
+      "meanFanRPM" : 3300,
+      "meanPackagePowerW" : 65,
+      "singleCoreScore" : 35200
+    }
+  ]
+}

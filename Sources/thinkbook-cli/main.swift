@@ -5,7 +5,9 @@ import ThinkBookShared
 private let usage = """
 Usage: thinkbook-cli [status [--live] | json | eco | quiet | office | smart | balanced | active |
                       beast | perf | performance | auto | blast [sec] |
-                      manual <f1> <f2> [sec] | co-probe [quick | deep | status | cancel] |
+                      manual <f1> <f2> [sec] | co-probe [quick | deep | status | apply | apply-all | cancel] | cpu-tuning-readback |
+                      co-all <offset> | co-ccd <ccd0> <ccd1> | co-trial [status | confirm | cancel] |
+                      fmax [status | apply-preset | off | <MHz> | test <MHz>] |
                       coop [status | on | off | balanced | gpu | cpu | skin] | clear-fault]
 """
 
@@ -76,9 +78,9 @@ private func showStatus(_ status: TelemetrySnapshot) {
                   graphics: status.gpuGraphicsClockMHz, target: status.gpuGraphicsTargetClockMHz,
                   memory: status.gpuMemoryClockMHz, video: status.gpuVideoClockMHz,
                   used: status.gpuVramUsedBytes, total: status.gpuVramTotalBytes)
-    if let tuning = status.cpuTuning {
-        let co = tuning.biosCoTakeover ? "BIOS" : String(tuning.coAll)
-        print("Tuning:  \(tuning.stapmW)/\(tuning.slowW)/\(tuning.fastW) W · \(tuning.tctlC) °C · CO \(co)")
+    if let limits = status.cpuPowerLimits ?? status.cpuTuning.map(CpuPowerLimits.init) {
+        let co = status.cpuTuning.map(curveSummary) ?? "CO unconfirmed"
+        print("Tuning:  \(limits.stapmW)/\(limits.slowW)/\(limits.fastW) W · \(limits.tctlC) °C · \(co)")
     }
     print("Daemon:  \(status.action.rawValue) · \(status.reason)")
     showCooperative(status.cooperative, powerSource: status.powerSource)
@@ -86,7 +88,27 @@ private func showStatus(_ status: TelemetrySnapshot) {
     if status.thermalFuseActive { print("Manual thermal fuse active") }
     if let fault = status.faultLatched { print("Fan fault: \(fault)") }
     if let error = status.cpuTuningError { print("CPU tuning: \(error)") }
+    if let support = status.cpuTuningSupport {
+        print("SMU support: per-CCD \(support.perCcd.rawValue) · Fmax \(support.fmax.rawValue)")
+        if let fallback = support.allCoreFallbackCO { print("CO fallback: all-core \(fallback)") }
+    }
+    if let boost = status.cpuBoost { showBoost(boost) }
+    if let trial = status.trialMode {
+        let remaining = Int(max(0, trial.expiresAt.timeIntervalSinceNow).rounded(.up))
+        print("Trial:   \(curveSummary(trial.candidate)) · \(remaining)s remaining")
+    }
     if status.autoCoProbe.status != .idle { showProbe(status.autoCoProbe) }
+}
+
+private func showBoost(_ boost: CpuBoostStatus) {
+    if let mhz = boost.capMHz { print("Fmax:    \(mhz) MHz") }
+    if let error = boost.error { print("Fmax:    \(error)") }
+}
+
+private func curveSummary(_ tuning: CpuTuningConfig) -> String {
+    if tuning.biosCoTakeover { return "BIOS CO" }
+    if let offsets = tuning.ccdOffsets { return "CCD0 CO \(offsets.ccd0) · CCD1 CO \(offsets.ccd1)" }
+    return "CO \(tuning.coAll)"
 }
 
 private func showGPUStatus(power: Double?, limit: Double?, utilization: Int?,
@@ -171,13 +193,37 @@ private func showLegacyStatus() throws {
 }
 
 private func showProbe(_ state: AutoCoProbeState) {
-    var summary = "Auto-CO: \(state.status.rawValue)"
+    var summary = "Auto-Tune: \(state.status.rawValue)"
     if let mode = state.mode { summary += " (\(mode.rawValue))" }
     if let phase = state.phase { summary += " · \(phase.rawValue)" }
-    if let candidate = state.candidateCO { summary += " · CO \(candidate)" }
-    if let failed = state.failedCO { summary += " · reboot during CO \(failed)" }
+    if state.phase == .fmaxSweep {
+        if let profileID = state.activeProfileID { summary += " · \(profileID)" }
+        if let mhz = state.activeFmaxMHz { summary += " \(mhz) MHz" }
+    } else {
+        if let ccd = state.ccd { summary += " · \(ccd.rawValue.uppercased())" }
+        if let candidate = state.candidateCO { summary += " · CO \(candidate)" }
+    }
+    if let failed = state.failedCO {
+        summary += state.status == .recoveredAfterReboot ? " · reboot during CO \(failed)" : " · throughput drop at CO \(failed)"
+    }
     if let recommended = state.recommendedCO { summary += " · recommended CO \(recommended)" }
+    if let recommended = state.recommendedCcdOffsets {
+        summary += " · recommended CCD0 CO \(recommended.ccd0) · CCD1 CO \(recommended.ccd1)"
+    }
+    if let boost = state.recommendedBoostLimitMHz {
+        summary += " · Fmax \(boost) MHz"
+    }
     print(summary)
+    for rec in state.profileRecommendations {
+        let coLabel: String = {
+            if let offsets = rec.recommendedCcdOffsets { return "CCD0 \(offsets.ccd0) / CCD1 \(offsets.ccd1)" }
+            if let co = rec.recommendedCO { return "CO \(co)" }
+            return "—"
+        }()
+        let fmaxLabel = rec.recommendedBoostLimitMHz.map { "\($0) MHz" } ?? "firmware (5450 MHz)"
+        let flag = rec.clockStretchingDetected ? " [CS-safe]" : ""
+        print("  [\(rec.profileID)] \(coLabel) · Fmax \(fmaxLabel)\(flag) — \(rec.rationale)")
+    }
     if let reason = state.reason { print(reason) }
 }
 
@@ -219,6 +265,74 @@ private func run(_ arguments: [String]) throws {
         encoder.outputFormatting.insert(.prettyPrinted)
         FileHandle.standardOutput.write(try encoder.encode(status))
         FileHandle.standardOutput.write(Data([0x0a]))
+    case "cpu-tuning-readback" where rest.isEmpty:
+        guard let readback = try call(.getCpuTuningReadback).cpuTuningReadback else {
+            throw IPCError.unavailable("The daemon did not return CPU tuning readback")
+        }
+        let encoder = IPCWire.encoder()
+        encoder.outputFormatting.insert(.prettyPrinted)
+        FileHandle.standardOutput.write(try encoder.encode(readback))
+        FileHandle.standardOutput.write(Data([0x0a]))
+    case "co-all", "co-ccd":
+        let offsets = rest.compactMap(Int.init)
+        let count = command == "co-all" ? 1 : 2
+        guard rest.count == count, offsets.count == count, offsets.allSatisfy(CpuTuningConfig.coRange.contains) else {
+            throw IPCError.invalidParameters("Provide \(count) CO offset(s) in -25...0")
+        }
+        guard var tuning = try call(.getStatus).config?.activeProfile.cpuTuning, !tuning.biosCoTakeover else {
+            throw IPCError.unavailable("Select a managed profile with software Curve Optimizer")
+        }
+        if command == "co-all" {
+            tuning.useAllCoreCO(offsets[0])
+        } else {
+            tuning.ccdOffsets = .init(ccd0: offsets[0], ccd1: offsets[1])
+        }
+        showStatus(try call(.applyCpuTuning, params: .init(cpuTuning: tuning)).status)
+    case "co-trial" where rest.count <= 1:
+        let method: IPCMethod
+        switch rest.first ?? "status" {
+        case "status": method = .getStatus
+        case "confirm": method = .confirmTrialMode
+        case "cancel": method = .cancelTrialMode
+        default: throw IPCError.invalidParameters(usage)
+        }
+        showStatus(try call(method).status)
+    case "fmax" where rest.count <= 2:
+        if rest.isEmpty || rest == ["status"] {
+            let current = try call(.getStatus)
+            if let profile = current.config?.activeProfile {
+                let configured = profile.cpuTuning?.boostLimitMHz.map { "\($0) MHz" } ?? "firmware control"
+                print("Fmax setting (\(profile.id)): \(configured)")
+                if let recommendation = profile.boostRecommendation {
+                    let suggested = recommendation.limitMHz.map { "\($0) MHz" } ?? "firmware control"
+                    print("Preset recommendation: \(suggested)")
+                }
+            }
+            if let boost = current.status.cpuBoost, boost.capMHz != nil || boost.error != nil { showBoost(boost) }
+        } else if rest == ["apply-preset"] {
+            guard let profile = try call(.getStatus).config?.activeProfile,
+                  let recommendation = profile.boostRecommendation else {
+                throw IPCError.unavailable("The active profile has no Fmax recommendation")
+            }
+            let mhz = recommendation.limitMHz
+            let result = try call(.setCpuBoostLimit,
+                                  params: .init(profileID: profile.id, enabled: mhz != nil, boostLimitMHz: mhz))
+            print("Fmax setting (\(profile.id)): \(mhz.map { "\($0) MHz" } ?? "firmware control")")
+            if let boost = result.status.cpuBoost { showBoost(boost) }
+        } else if rest == ["off"] {
+            let result = try call(.setCpuBoostLimit, params: .init(enabled: false))
+            if let boost = result.status.cpuBoost { showBoost(boost) }
+        } else {
+            let test = rest.count == 2 && rest.first == "test"
+            guard rest.count == 1 || test, let mhz = rest.last.flatMap(Int.init),
+                  CpuTuningConfig.boostLimitRange.contains(mhz) else {
+                throw IPCError.invalidParameters("Fmax must be in 4000...5450 MHz")
+            }
+            let result = try call(test ? .testCpuBoostLimit : .setCpuBoostLimit,
+                                  params: .init(enabled: true, boostLimitMHz: mhz))
+            if test { print("Verified \(mhz) MHz and restored the prior Fmax setting.") }
+            if let boost = result.status.cpuBoost { showBoost(boost) }
+        }
     case "auto" where rest.isEmpty:
         showStatus(try call(.releaseAutoEC).status)
     case "blast" where rest.count <= 1:
@@ -260,6 +374,8 @@ private func run(_ arguments: [String]) throws {
         case "quick": result = try call(.startAutoCoProbe, params: .init(mode: .quick))
         case "deep": result = try call(.startAutoCoProbe, params: .init(mode: .deep))
         case "status": result = try call(.getStatus)
+        case "apply": result = try call(.applyAutoCoRecommendation, params: .init(applyAllProfiles: false))
+        case "apply-all": result = try call(.applyAutoCoRecommendation, params: .init(applyAllProfiles: true))
         case "cancel": result = try call(.cancelAutoCoProbe)
         default: throw IPCError.invalidParameters(usage)
         }

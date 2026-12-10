@@ -1,4 +1,5 @@
 .build/
+/rust/target/
 build/
 .DS_Store
 kext/ThinkBookSMU/build/

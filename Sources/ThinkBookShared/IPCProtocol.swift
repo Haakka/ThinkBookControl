@@ -7,7 +7,8 @@ public enum IPCMethod: String, Codable, CaseIterable, Sendable {
     case applyCpuTuning, confirmTrialMode, cancelTrialMode, setBiosCoTakeover
     case startAutoCoProbe, cancelAutoCoProbe, applyAutoCoRecommendation, dismissAutoCoResult
     case releaseAutoEC, resetCpuCoZero, exportDiagnostics
-    case setCooperativeConfig, clearFaultLatch
+    case setCooperativeConfig, clearFaultLatch, getCpuTuningReadback
+    case setCpuBoostLimit, testCpuBoostLimit
 }
 
 public enum IPCID: Codable, Equatable, Sendable {
@@ -43,14 +44,17 @@ public struct IPCParameters: Codable, Equatable, Sendable {
     public var smoothing: FanSmoothingConfig?
     public var cpuTuning: CpuTuningConfig?
     public var enabled: Bool?
+    public var boostLimitMHz: Int?
     public var mode: AutoCoProbeMode?
+    public var applyAllProfiles: Bool?
     public var cooperative: CooperativeConfig? = nil
 
     public init(
         profileID: String? = nil, profile: ScenarioProfile? = nil, fan1RPM: Int? = nil, fan2RPM: Int? = nil,
         seconds: TimeInterval? = nil, cpuCurve: [FanCurvePoint]? = nil, gpuCurve: [FanCurvePoint]? = nil,
         smoothing: FanSmoothingConfig? = nil, cpuTuning: CpuTuningConfig? = nil, enabled: Bool? = nil,
-        mode: AutoCoProbeMode? = nil, cooperative: CooperativeConfig? = nil
+        mode: AutoCoProbeMode? = nil, applyAllProfiles: Bool? = nil,
+        cooperative: CooperativeConfig? = nil, boostLimitMHz: Int? = nil
     ) {
         self.profileID = profileID
         self.profile = profile
@@ -62,7 +66,9 @@ public struct IPCParameters: Codable, Equatable, Sendable {
         self.smoothing = smoothing
         self.cpuTuning = cpuTuning
         self.enabled = enabled
+        self.boostLimitMHz = boostLimitMHz
         self.mode = mode
+        self.applyAllProfiles = applyAllProfiles
         self.cooperative = cooperative
     }
 
@@ -78,7 +84,9 @@ public struct IPCParameters: Codable, Equatable, Sendable {
         smoothing = try values.decodeIfPresent(FanSmoothingConfig.self, forKey: .smoothing)
         cpuTuning = try values.decodeIfPresent(CpuTuningConfig.self, forKey: .cpuTuning)
         enabled = try values.decodeIfPresent(Bool.self, forKey: .enabled)
+        boostLimitMHz = try values.decodeIfPresent(Int.self, forKey: .boostLimitMHz)
         mode = try values.decodeIfPresent(AutoCoProbeMode.self, forKey: .mode)
+        applyAllProfiles = try values.decodeIfPresent(Bool.self, forKey: .applyAllProfiles)
         cooperative = try values.decodeIfPresent(CooperativeConfig.self, forKey: .cooperative)
     }
 }
@@ -132,14 +140,17 @@ public struct IPCAcknowledgement: Codable, Equatable, Sendable {
     public var profiles: [ScenarioProfile]?
     public var config: DaemonConfig?
     public var gpuProcesses: [GpuProcessUsage]? = nil
+    public var cpuTuningReadback: CpuTuningReadback?
     public var subscribed: Bool?
 
     public init(status: TelemetrySnapshot, profiles: [ScenarioProfile]? = nil, config: DaemonConfig? = nil,
-                subscribed: Bool? = nil, gpuProcesses: [GpuProcessUsage]? = nil) {
+                subscribed: Bool? = nil, gpuProcesses: [GpuProcessUsage]? = nil,
+                cpuTuningReadback: CpuTuningReadback? = nil) {
         self.status = status
         self.profiles = profiles
         self.config = config
         self.gpuProcesses = gpuProcesses
+        self.cpuTuningReadback = cpuTuningReadback
         self.subscribed = subscribed
     }
 }

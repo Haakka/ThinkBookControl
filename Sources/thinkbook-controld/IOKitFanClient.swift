@@ -41,13 +41,13 @@ final class IOKitFanClient {
             let raw = try read(UInt32(kThinkBookSelGetLimits), into: ThinkBookLimitsV2())
             let minimum = FanRPM(Int(raw.minRPM.0), Int(raw.minRPM.1))
             let maximum = FanRPM(Int(raw.maxRPM.0), Int(raw.maxRPM.1))
+            let limits = FanLimits(minimum: minimum, maximum: maximum)
             guard raw.abiVersion == THINKBOOK_FAN_ABI_VERSION,
                   raw.structBytes == MemoryLayout<ThinkBookLimitsV2>.size,
                   raw.presentMask & 3 == 3,
-                  zip(minimum.values, maximum.values).allSatisfy({ $0 > 0 && $0 <= $1 && $1 <= 8000 }) else {
+                  limits.isValid else {
                 throw DriverError(operation: "Invalid v2 fan limits")
             }
-            let limits = FanLimits(minimum: minimum, maximum: maximum)
             self.limits = limits
             return limits
         } catch {

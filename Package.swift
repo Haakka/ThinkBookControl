@@ -43,8 +43,6 @@ let package = Package(
             swiftSettings: [.swiftLanguageMode(.v5)],
             linkerSettings: [
                 .linkedFramework("AppKit"),
-                .linkedFramework("SwiftUI"),
-                .linkedFramework("Charts"),
                 .linkedFramework("IOKit"),
                 .linkedFramework("CoreGraphics"),
                 .linkedFramework("CoreMedia"),
@@ -55,6 +53,10 @@ let package = Package(
             ]
         ),
         .testTarget(name: "ThinkBookSharedTests", dependencies: ["ThinkBookShared", "CNvrmTelemetry"]),
+        .testTarget(name: "ThinkBookControlAppTests", dependencies: ["ThinkBookControlApp"],
+                    swiftSettings: [.swiftLanguageMode(.v5)]),
         .testTarget(name: "ThinkBookAppCoreTests", dependencies: ["ThinkBookAppCore", "ThinkBookShared"]),
+        .testTarget(name: "ThinkBookDaemonTests", dependencies: ["thinkbook-controld", "ThinkBookShared"],
+                    swiftSettings: [.swiftLanguageMode(.v5)]),
     ]
 )

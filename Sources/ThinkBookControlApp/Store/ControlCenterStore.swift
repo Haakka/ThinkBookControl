@@ -1,7 +1,6 @@
 import AppKit
 import Foundation
 import Observation
-import SwiftUI
 import ThinkBookAppCore
 import ThinkBookShared
 
@@ -22,7 +21,7 @@ enum ConsoleSidebarSection: String, CaseIterable, Identifiable, Sendable {
 
     var tabs: [ConsoleTab] {
         switch self {
-        case .monitoring: [.dashboard, .performance, .processes, .history]
+        case .monitoring: [.dashboard, .performance, .processes]
         case .control: [.fanStudio, .cpuTuning]
         case .system: [.diagnostics, .settings]
         }
@@ -33,7 +32,6 @@ enum ConsoleTab: String, CaseIterable, Identifiable, Sendable {
     case dashboard
     case performance
     case processes
-    case history
     case fanStudio
     case cpuTuning
     case diagnostics
@@ -46,7 +44,6 @@ enum ConsoleTab: String, CaseIterable, Identifiable, Sendable {
         case .dashboard: "总览"
         case .performance: "性能"
         case .processes: "进程"
-        case .history: "历史"
         case .fanStudio: "风扇工坊"
         case .cpuTuning: "CPU 与协同"
         case .diagnostics: "驱动诊断"
@@ -59,7 +56,6 @@ enum ConsoleTab: String, CaseIterable, Identifiable, Sendable {
         case .dashboard: "gauge.with.dots.needle.67percent"
         case .performance: "chart.xyaxis.line"
         case .processes: "list.bullet.rectangle.portrait"
-        case .history: "clock.arrow.trianglehead.counterclockwise.rotate.90"
         case .fanStudio: "waveform.path.ecg"
         case .cpuTuning: "cpu.fill"
         case .diagnostics: "stethoscope"
@@ -82,35 +78,65 @@ enum PopoverTab: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-struct HUDPayload: Equatable, Sendable {
+struct HUDPayload: Equatable, @unchecked Sendable {
     let icon: String
     let title: String
     let subtitle: String
-    let accent: Color
+    let nsAccent: NSColor
     var badge: String? = nil
+
+    init(
+        icon: String,
+        title: String,
+        subtitle: String,
+        nsAccent: NSColor,
+        badge: String? = nil
+    ) {
+        self.icon = icon
+        self.title = title
+        self.subtitle = subtitle
+        self.nsAccent = nsAccent
+        self.badge = badge
+    }
 }
 
 @MainActor
 @Observable
 final class ControlCenterStore {
-    var connectionState: DaemonConnectionState = .connecting
+    var connectionState: DaemonConnectionState = .connecting {
+        didSet { if oldValue != connectionState { notifyObservers() } }
+    }
     var connectionDetail: String = "正在连接 thinkbook-controld..."
     var snapshot: TelemetrySnapshot = .init(profileID: ScenarioProfile.smart.id, observeOnly: false)
-    var profiles: [ScenarioProfile] = ScenarioProfile.builtIns
-    var cooperativeConfig: CooperativeConfig = .init()
+    var profiles: [ScenarioProfile] = ScenarioProfile.builtIns {
+        didSet { if oldValue != profiles { notifyObservers() } }
+    }
+    var cooperativeConfig: CooperativeConfig = .init() {
+        didSet { if oldValue != cooperativeConfig { notifyObservers() } }
+    }
     var ipcReconnectCount: Int = 0
-    var selectedTimeWindow: TelemetryTimeWindow = .fiveMinutes
+    var selectedTimeWindow: TelemetryTimeWindow = .fiveMinutes {
+        didSet {
+            if oldValue != selectedTimeWindow {
+                notifyObservers()
+            }
+        }
+    }
     var selectedTab: ConsoleTab = .dashboard {
         didSet {
             if selectedTab == .dashboard && isMainConsoleVisible {
                 historyRevision &+= 1
             }
             reconcileOnDemandMonitors()
+            if oldValue != selectedTab {
+                notifyObservers()
+            }
         }
     }
     var selectedPerformanceSubsystem: TBSubsystem = .cpu {
         didSet {
             if isMainConsoleVisible && selectedTab == .performance { updateResourceDetail() }
+            if oldValue != selectedPerformanceSubsystem { notifyObservers() }
         }
     }
     var popoverTab: PopoverTab = .control {
@@ -128,23 +154,40 @@ final class ControlCenterStore {
             reconcileOnDemandMonitors()
         }
     }
-    var powerSource: PowerSourceKind = .unknown
-    var batterySystemWatts: Double? = nil
-    var displayState: DisplayRefreshState = .init()
-    var frameRateState: LiveFrameRateState = .init()
-    var systemResources: SystemResourceSnapshot = .init()
-    var perCoreCpu: CpuLoadSnapshot = .init()
-    var batteryDetail: BatteryDetailSnapshot? = nil
+    var powerSource: PowerSourceKind = .unknown {
+        didSet { if oldValue != powerSource { notifyObservers() } }
+    }
+    var batterySystemWatts: Double? = nil {
+        didSet { if oldValue != batterySystemWatts { notifyObservers() } }
+    }
+    var displayState: DisplayRefreshState = .init() {
+        didSet { if oldValue != displayState { notifyObservers() } }
+    }
+    var frameRateState: LiveFrameRateState = .init() {
+        didSet { if oldValue != frameRateState { notifyObservers() } }
+    }
+    var systemResources: SystemResourceSnapshot = .init() {
+        didSet { if oldValue != systemResources { notifyObservers() } }
+    }
+    var perCoreCpu: CpuLoadSnapshot = .init() {
+        didSet { if oldValue != perCoreCpu { notifyObservers() } }
+    }
+    var batteryDetail: BatteryDetailSnapshot? = nil {
+        didSet { if oldValue != batteryDetail { notifyObservers() } }
+    }
     var batteryPowerHistory: [Double] = []
     var gpuUtilHistory: [Double] = []
     var gpuPowerHistory: [Double] = []
     var gpuClockHistory: [Double] = []
-    var processes: [ProcessEntry] = []
+    var processes: [ProcessEntry] = [] {
+        didSet { if oldValue != processes { notifyObservers() } }
+    }
     var topProcesses: [ProcessEntry] = []
     var selectedProcessPID: Int32? = nil {
         didSet {
             if oldValue != selectedProcessPID {
                 selectedProcessHistory = (selectedProcessPID ?? 0, [], [])
+                notifyObservers()
             }
         }
     }
@@ -170,23 +213,36 @@ final class ControlCenterStore {
                 reconcileOnDemandMonitors()
             }
             if oldValue.history != preferences.history, let recorder = historyRecorder {
-                let nextHistory = preferences.history
-                Task { await recorder.updatePreferences(nextHistory) }
+                let history = preferences.history
+                Task { await recorder.updatePreferences(history) }
             }
             notifyStatusItemChanged()
+            notifyObservers()
             if oldValue.appearanceMode != preferences.appearanceMode {
                 onAppearanceChanged?(preferences.appearanceMode)
             }
         }
     }
 
-    var loginItemStatus: LoginItemStatusKind = LoginItemManager.status
-    var loginItemError: String?
-    var hotkeyErrors: [HotkeyAction: String] = [:]
-    var lastActionError: String?
-    var busyAction: String?
+    var loginItemStatus: LoginItemStatusKind = LoginItemManager.status {
+        didSet { if oldValue != loginItemStatus { notifyObservers() } }
+    }
+    var loginItemError: String? {
+        didSet { if oldValue != loginItemError { notifyObservers() } }
+    }
+    var hotkeyErrors: [HotkeyAction: String] = [:] {
+        didSet { if oldValue != hotkeyErrors { notifyObservers() } }
+    }
+    var lastActionError: String? {
+        didSet { if oldValue != lastActionError { notifyObservers() } }
+    }
+    var busyAction: String? {
+        didSet { if oldValue != busyAction { notifyObservers() } }
+    }
     var historyRevision: Int = 0
-    var lastExportSuccessURL: URL?
+    var lastExportSuccessURL: URL? {
+        didSet { if oldValue != lastExportSuccessURL { notifyObservers() } }
+    }
 
     @ObservationIgnored private var ringBuffer = TelemetryRingBuffer()
     @ObservationIgnored private var cachedHistorySamples: [TelemetryHistorySample] = []
@@ -197,8 +253,9 @@ final class ControlCenterStore {
     @ObservationIgnored private var displayController: DisplayRefreshController?
     @ObservationIgnored private var frameRateMonitor: LiveFrameRateMonitor?
     @ObservationIgnored private var systemResourceMonitor: SystemResourceMonitor?
-    @ObservationIgnored private var hotkeyManager: HotkeyManager?
     @ObservationIgnored private var historyRecorder: HistoryRecorder?
+    @ObservationIgnored private var pendingHistoryWrite: Task<Void, Never>?
+    @ObservationIgnored private var hotkeyManager: HotkeyManager?
     @ObservationIgnored private var isSystemResourceMonitorActive = false
     @ObservationIgnored private let collectorQueue = DispatchQueue(label: "local.thinkbook.collectors", qos: .utility)
     @ObservationIgnored private let collectors = CollectorBox()
@@ -211,18 +268,30 @@ final class ControlCenterStore {
     @ObservationIgnored var onShowHUD: ((HUDPayload) -> Void)?
     @ObservationIgnored var onQuitApp: (() -> Void)?
     @ObservationIgnored private var statusRefreshPending = false
+    @ObservationIgnored private var observerNotifyPending = false
+    @ObservationIgnored private var appKitObservers: [WeakObserverBox] = []
     @ObservationIgnored var onStatusBarNeedsRefresh: (() -> Void)?
     @ObservationIgnored var onSystemStatusBarNeedsRefresh: (() -> Void)?
     @ObservationIgnored var onBeforeOpenThermalPopover: (() -> Void)?
     @ObservationIgnored var onBeforeOpenSystemPopover: (() -> Void)?
     @ObservationIgnored var onAppearanceChanged: ((AppAppearanceMode) -> Void)?
 
-    init() {
-        self.preferences = AppPreferences.load()
+    convenience init() {
+        self.init(preferences: AppPreferences.load())
         setupServices()
     }
 
+    init(preferences: AppPreferences, historyRecorder: HistoryRecorder? = nil) {
+        self.historyRecorder = historyRecorder
+        self.preferences = preferences
+    }
+
     // MARK: - Computed Properties
+
+    var fanLimits: FanLimits? {
+        guard let limits = snapshot.fanLimits, limits.isValid else { return nil }
+        return limits
+    }
 
     var activeProfile: ScenarioProfile {
         profiles.first(where: { $0.id == snapshot.profileID })
@@ -293,6 +362,32 @@ final class ControlCenterStore {
         if visible {
             historyRevision &+= 1
         }
+        notifyObservers()
+    }
+
+    func addObserver(_ owner: AnyObject, handler: @escaping @MainActor () -> Void) {
+        let id = ObjectIdentifier(owner)
+        appKitObservers.removeAll { $0.owner == nil || $0.id == id }
+        appKitObservers.append(WeakObserverBox(id: id, owner: owner, handler: handler))
+    }
+
+    func removeObserver(_ owner: AnyObject) {
+        let id = ObjectIdentifier(owner)
+        appKitObservers.removeAll { $0.owner == nil || $0.id == id }
+    }
+
+    private func notifyObservers() {
+        guard !observerNotifyPending else { return }
+        observerNotifyPending = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.observerNotifyPending = false
+            self.appKitObservers.removeAll { $0.owner == nil }
+            let handlers = self.appKitObservers.map(\.handler)
+            for handler in handlers {
+                handler()
+            }
+        }
     }
 
     var menuBarDisplayString: String {
@@ -356,6 +451,11 @@ final class ControlCenterStore {
         if needPerformance {
             if performanceTimer == nil {
                 samplePerformanceOnce()
+                // Quick warm-up delta sample 250ms after baseline so CPU chart & per-core bars populate immediately.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
+                    guard let self, self.isMainConsoleVisible, self.selectedTab == .performance else { return }
+                    self.samplePerformanceOnce()
+                }
                 let timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
                     Task { @MainActor [weak self] in
                         self?.samplePerformanceOnce()
@@ -494,46 +594,6 @@ final class ControlCenterStore {
         TelemetryRingBuffer.nearestSample(to: timestamp, in: samples)
     }
 
-    func loadHistory(from: Date, to: Date, maxPoints: Int = 360) async -> HistoryQueryResult {
-        guard let recorder = historyRecorder else { return .empty }
-        do {
-            return try await recorder.query(from: from, to: to, maxPoints: maxPoints)
-        } catch {
-            lastActionError = "读取历史数据失败：\(error.localizedDescription)"
-            return .empty
-        }
-    }
-
-    func historyDatabaseSizeBytes() async -> UInt64 {
-        guard let recorder = historyRecorder else { return 0 }
-        return await recorder.databaseSizeBytes()
-    }
-
-    func exportHistoryCSV(from: Date, to: Date, to url: URL) async throws {
-        guard let recorder = historyRecorder else {
-            throw IPCError.unavailable("历史数据库不可用")
-        }
-        try await recorder.exportCSV(from: from, to: to, to: url)
-    }
-
-    func exportHistoryJSON(from: Date, to: Date, to url: URL) async throws {
-        guard let recorder = historyRecorder else {
-            throw IPCError.unavailable("历史数据库不可用")
-        }
-        try await recorder.exportJSON(from: from, to: to, to: url)
-    }
-
-    func clearHistory() async throws {
-        guard let recorder = historyRecorder else {
-            throw IPCError.unavailable("历史数据库不可用")
-        }
-        try await recorder.clearAll()
-    }
-
-    func flushHistoryNow() async {
-        await historyRecorder?.flushNow()
-    }
-
     // MARK: - Lifecycle
 
     func start() {
@@ -555,7 +615,7 @@ final class ControlCenterStore {
         notifyStatusItemChanged()
     }
 
-    func stop(waitForHistoryFlush: Bool = false) {
+    func stop() async {
         performanceTimer?.invalidate()
         performanceTimer = nil
         processTimer?.invalidate()
@@ -568,18 +628,10 @@ final class ControlCenterStore {
         frameRateMonitor?.stop()
         systemResourceMonitor?.stop()
         hotkeyManager?.unregisterAll()
-        if let recorder = historyRecorder {
-            if waitForHistoryFlush {
-                let semaphore = DispatchSemaphore(value: 0)
-                Task.detached(priority: .userInitiated) {
-                    await recorder.flushNow()
-                    semaphore.signal()
-                }
-                _ = semaphore.wait(timeout: .now() + 0.5)
-            } else {
-                Task { await recorder.flushNow() }
-            }
-        }
+        let recorder = historyRecorder
+        historyRecorder = nil
+        await pendingHistoryWrite?.value
+        await recorder?.flushNow()
     }
 
     func refreshPublicIP() {
@@ -617,7 +669,7 @@ final class ControlCenterStore {
                 },
                 onTelemetry: { [weak self] telemetry, updatedProfiles in
                     DispatchQueue.main.async { [weak self] in
-                        self?.ingestTelemetry(telemetry, updatedProfiles: updatedProfiles)
+                        self?.receiveTelemetry(telemetry, updatedProfiles: updatedProfiles)
                     }
                 },
                 onConfig: { [weak self] config in
@@ -645,6 +697,7 @@ final class ControlCenterStore {
                 self.displayState = state
                 self.frameRateMonitor?.updateDisplays(state.displays)
                 self.notifyStatusItemChanged()
+                self.notifyObservers()
             }
         }
 
@@ -652,6 +705,7 @@ final class ControlCenterStore {
             guard let self else { return }
             self.frameRateState = state
             self.notifyStatusItemChanged()
+            self.notifyObservers()
         }
 
         systemResourceMonitor = SystemResourceMonitor { [weak self] snapshot in
@@ -740,28 +794,36 @@ final class ControlCenterStore {
         appendBounded(&batteryPowerHistory, value: totalW)
         let sample = TelemetryHistorySample(snapshot: telemetry, activeProfile: activeProfile)
         ringBuffer.append(sample)
-        if let recorder = historyRecorder {
-            let liveSys = isSystemResourceMonitorActive ? systemResources : nil
-            let cpuUtil = performanceTimer != nil ? perCoreCpu.totalPct : nil
-            let memUsedMB = liveSys.map { Int($0.memory.usedBytes / 1_048_576) }
-            let memPressure = liveSys?.memory.pressure.rawValue
-            let diskRWMbps = liveSys.map { ($0.disk.readBytesPerSec + $0.disk.writeBytesPerSec) / 1_048_576.0 }
-            let netRWMbps = liveSys.map { ($0.network.uploadBytesPerSec + $0.network.downloadBytesPerSec) / 1_048_576.0 }
-            let input = HistoryIngestInput(
-                timestamp: telemetry.timestamp,
-                snapshot: telemetry,
-                cpuUtilPct: cpuUtil,
-                memUsedMB: memUsedMB,
-                memPressure: memPressure,
-                diskRWMbps: diskRWMbps,
-                netRWMbps: netRWMbps
-            )
-            Task { await recorder.ingest(input) }
-        }
         if isMainConsoleVisible && selectedTab == .dashboard {
             historyRevision &+= 1
         }
         notifyStatusItemChanged()
+        notifyObservers()
+    }
+
+    func receiveTelemetry(_ telemetry: TelemetrySnapshot, updatedProfiles: [ScenarioProfile]?) {
+        ingestTelemetry(telemetry, updatedProfiles: updatedProfiles)
+        guard let recorder = historyRecorder else { return }
+        let liveSys = isSystemResourceMonitorActive ? systemResources : nil
+        let cpuUtil = performanceTimer != nil ? perCoreCpu.totalPct : nil
+        let memUsedMB = liveSys.map { Int($0.memory.usedBytes / 1_048_576) }
+        let memPressure = liveSys?.memory.pressure.rawValue
+        let diskRWMbps = liveSys.map { ($0.disk.readBytesPerSec + $0.disk.writeBytesPerSec) / 1_048_576.0 }
+        let netRWMbps = liveSys.map { ($0.network.uploadBytesPerSec + $0.network.downloadBytesPerSec) / 1_048_576.0 }
+        let input = HistoryIngestInput(
+            timestamp: telemetry.timestamp,
+            snapshot: telemetry,
+            cpuUtilPct: cpuUtil,
+            memUsedMB: memUsedMB,
+            memPressure: memPressure,
+            diskRWMbps: diskRWMbps,
+            netRWMbps: netRWMbps
+        )
+        let previous = pendingHistoryWrite
+        pendingHistoryWrite = Task {
+            await previous?.value
+            await recorder.ingest(input)
+        }
     }
 
     private func appendBounded(_ array: inout [Double], value: Double, capacity: Int = 60) {
@@ -842,6 +904,7 @@ final class ControlCenterStore {
         let nextState = displayController.setRefreshRate(hz: hz, displayID: displayID)
         displayState = nextState
         notifyStatusItemChanged()
+        notifyObservers()
         if let err = nextState.lastError {
             lastActionError = err
         } else if showHUD, preferences.hudEnabled {
@@ -855,7 +918,7 @@ final class ControlCenterStore {
                     icon: "display",
                     title: "\(label)刷新率 · \(actualHz) Hz",
                     subtitle: "\(res) · 会话安全切换",
-                    accent: .cyan
+                    nsAccent: TBAppKitColor.cyan
                 )
             )
         }
@@ -878,7 +941,7 @@ final class ControlCenterStore {
                 icon: appearance.icon,
                 title: "场景模式 · \(appearance.title)",
                 subtitle: ThinkBookTheme.powerSpecSummary(for: activeProfile),
-                accent: appearance.accent,
+                nsAccent: appearance.accent,
                 badge: isCooperativeEnabled ? cooperativeStatus.regime.displayName : nil
             )
         )
@@ -888,50 +951,66 @@ final class ControlCenterStore {
 
     func selectProfile(_ id: String, triggerHUD: Bool = false) {
         runCommand(label: "切换模式") { [self] in
-            let ack = try await requireClient().call(.setProfile, params: .init(profileID: id))
-            ingestTelemetry(ack.status, updatedProfiles: ack.profiles, updatedConfig: ack.config)
-            if self.preferences.autoSwitchRefreshRateOnBattery,
-               let targetProfile = self.profiles.first(where: { $0.id == id }) {
-                if self.powerSource == .battery, id == ScenarioProfile.eco.id {
-                    self.setDisplayRefreshRate(hz: self.preferences.batteryRefreshHz, showHUD: false)
-                } else if let hz = targetProfile.batteryHz, self.powerSource == .ac {
-                    _ = hz
-                }
-            }
-            if triggerHUD, self.preferences.hudEnabled,
-               let profile = self.profiles.first(where: { $0.id == id }) {
-                let appearance = ThinkBookTheme.appearance(for: profile)
-                self.onShowHUD?(
-                    HUDPayload(
-                        icon: appearance.icon,
-                        title: "已切换 · \(appearance.title)",
-                        subtitle: ThinkBookTheme.powerSpecSummary(for: profile),
-                        accent: appearance.accent
-                    )
-                )
-            }
+            try await activateProfile(id, triggerHUD: triggerHUD)
         }
     }
 
-    func setCooperativeConfig(_ config: CooperativeConfig, triggerHUD: Bool = false) {
+    private func activateProfile(_ id: String, triggerHUD: Bool) async throws {
+        let ack = try await requireClient().call(.setProfile, params: .init(profileID: id))
+        ingestTelemetry(ack.status, updatedProfiles: ack.profiles, updatedConfig: ack.config)
+        if self.preferences.autoSwitchRefreshRateOnBattery,
+           let targetProfile = self.profiles.first(where: { $0.id == id }) {
+            if self.powerSource == .battery, id == ScenarioProfile.eco.id {
+                self.setDisplayRefreshRate(hz: self.preferences.batteryRefreshHz, showHUD: false)
+            } else if let hz = targetProfile.batteryHz, self.powerSource == .ac {
+                _ = hz
+            }
+        }
+        if triggerHUD, self.preferences.hudEnabled,
+           let profile = self.profiles.first(where: { $0.id == id }) {
+            let appearance = ThinkBookTheme.appearance(for: profile)
+            self.onShowHUD?(
+                HUDPayload(
+                    icon: appearance.icon,
+                    title: "已切换 · \(appearance.title)",
+                    subtitle: ThinkBookTheme.powerSpecSummary(for: profile),
+                    nsAccent: appearance.accent
+                )
+            )
+        }
+    }
+
+    func setCooperativeConfig(_ config: CooperativeConfig, triggerHUD: Bool = false, onSaved: @escaping () -> Void = {}) {
         let clamped = config.clamped
         runCommand(label: "更新 CPU+GPU 协作模式") { [self] in
             let ack = try await requireClient().setCooperativeConfig(clamped)
-            self.cooperativeConfig = (ack.config?.cooperative ?? clamped).clamped
-            ingestTelemetry(ack.status, updatedProfiles: ack.profiles, updatedConfig: ack.config)
+            let resolvedConfig = (ack.config?.cooperative ?? clamped).clamped
+            self.cooperativeConfig = resolvedConfig
+            var nextStatus = ack.status
+            // The daemon ACK may carry the previous tick's cooperative status before the next 1Hz tick runs;
+            // reflect the newly persisted config immediately so HUD and UI never show the stale inverted state.
+            nextStatus.cooperative.enabled = resolvedConfig.enabled
+            nextStatus.cooperative.policy = resolvedConfig.policy
+            if !resolvedConfig.enabled {
+                nextStatus.cooperative.regime = .disabled
+            } else if nextStatus.cooperative.regime == .disabled {
+                nextStatus.cooperative.regime = .idle
+            }
+            ingestTelemetry(nextStatus, updatedProfiles: ack.profiles, updatedConfig: ack.config)
+            onSaved()
             if triggerHUD, self.preferences.hudEnabled {
-                let enabled = ack.status.cooperative.enabled
-                let policy = ack.status.cooperative.policy
-                let accent = enabled ? ThinkBookTheme.cooperativePolicyColor(policy) : Color.secondary
+                let enabled = resolvedConfig.enabled
+                let policy = resolvedConfig.policy
+                let accent = enabled ? TBAppKitTheme.cooperativePolicyColor(policy) : NSColor.secondaryLabelColor
                 self.onShowHUD?(
                     HUDPayload(
                         icon: enabled ? ThinkBookTheme.cooperativePolicyIcon(policy) : "circle.slash",
                         title: enabled ? "CPU+GPU 协作 · \(policy.displayName)" : "CPU+GPU 协作 · 已关闭",
                         subtitle: enabled
-                            ? "下限 \(ThinkBookTheme.plainInt(clamped.minCpuStapmW))W · C面目标 \(ThinkBookTheme.plainInt(Int(clamped.skinTempTargetC.rounded())))°C · 前馈 +\(ThinkBookTheme.plainInt(clamped.maxFanFeedforwardRPM))"
+                            ? "下限 \(ThinkBookTheme.plainInt(resolvedConfig.minCpuStapmW))W · C面目标 \(ThinkBookTheme.plainInt(Int(resolvedConfig.skinTempTargetC.rounded())))°C · 前馈 +\(ThinkBookTheme.plainInt(resolvedConfig.maxFanFeedforwardRPM))"
                             : "恢复各场景默认固定功耗墙与风扇曲线",
-                        accent: accent,
-                        badge: enabled ? ack.status.cooperative.regime.displayName : "OFF"
+                        nsAccent: accent,
+                        badge: enabled ? nextStatus.cooperative.regime.displayName : "OFF"
                     )
                 )
             }
@@ -964,7 +1043,7 @@ final class ControlCenterStore {
                         icon: "checkmark.shield.fill",
                         title: "已解除风扇故障锁死",
                         subtitle: "传感器状态正常，已恢复闭环温控监控",
-                        accent: .green
+                        nsAccent: .systemGreen
                     )
                 )
             }
@@ -981,7 +1060,7 @@ final class ControlCenterStore {
                         icon: "shield.lefthalf.filled",
                         title: "原厂托管 · EC 已接管",
                         subtitle: "已释放内核风扇控制租约",
-                        accent: .gray
+                        nsAccent: .systemGray
                     )
                 )
             }
@@ -998,7 +1077,7 @@ final class ControlCenterStore {
                         icon: "wind",
                         title: "一键强冷 · 5500 RPM",
                         subtitle: "全速吹扫 \(Int(seconds)) 秒后自动恢复曲线",
-                        accent: .cyan
+                        nsAccent: TBAppKitColor.cyan
                     )
                 )
             }
@@ -1016,7 +1095,7 @@ final class ControlCenterStore {
                         icon: appearance.icon,
                         title: "已恢复温控曲线",
                         subtitle: appearance.title,
-                        accent: appearance.accent
+                        nsAccent: appearance.accent
                     )
                 )
             }
@@ -1044,7 +1123,9 @@ final class ControlCenterStore {
         profileID: String,
         cpuCurve: [FanCurvePoint]?,
         gpuCurve: [FanCurvePoint]?,
-        smoothing: FanSmoothingConfig?
+        smoothing: FanSmoothingConfig?,
+        activate: Bool = false,
+        onSaved: @escaping () -> Void = {}
     ) {
         runCommand(label: "更新曲线") { [self] in
             let ack = try await requireClient().call(
@@ -1057,13 +1138,18 @@ final class ControlCenterStore {
                 )
             )
             ingestTelemetry(ack.status, updatedProfiles: ack.profiles, updatedConfig: ack.config)
+            onSaved()
+            if activate && ack.status.profileID != profileID {
+                try await activateProfile(profileID, triggerHUD: true)
+            }
         }
     }
 
-    func saveCustomProfile(_ profile: ScenarioProfile) {
+    func saveCustomProfile(_ profile: ScenarioProfile, onSaved: @escaping () -> Void = {}) {
         runCommand(label: "保存自定义档位") { [self] in
             let ack = try await requireClient().call(.saveCustomProfile, params: .init(profile: profile))
             ingestTelemetry(ack.status, updatedProfiles: ack.profiles, updatedConfig: ack.config)
+            onSaved()
         }
     }
 
@@ -1074,11 +1160,21 @@ final class ControlCenterStore {
         }
     }
 
-    func applyCpuTuning(_ tuning: CpuTuningConfig) {
+    func applyCpuTuning(_ tuning: CpuTuningConfig, onApplied: @escaping () -> Void = {}) {
         runCommand(label: "下发 CPU 参数") { [self] in
             let ack = try await requireClient().call(.applyCpuTuning, params: .init(cpuTuning: tuning))
             ingestTelemetry(ack.status, updatedProfiles: ack.profiles, updatedConfig: ack.config)
+            onApplied()
             await refreshProfilesFromDaemon()
+        }
+    }
+
+    func setCpuBoostLimit(_ mhz: Int?, profileID: String, test: Bool = false) {
+        runCommand(label: test ? "验证 Fmax 并恢复" : "更新最高加速频率") { [self] in
+            let method: IPCMethod = test ? .testCpuBoostLimit : .setCpuBoostLimit
+            let ack = try await requireClient().call(method, params: .init(profileID: profileID, enabled: mhz != nil, boostLimitMHz: mhz))
+            ingestTelemetry(ack.status, updatedProfiles: ack.profiles, updatedConfig: ack.config)
+            if !test { await refreshProfilesFromDaemon() }
         }
     }
 
@@ -1107,22 +1203,23 @@ final class ControlCenterStore {
     }
 
     func startAutoCoProbe(_ mode: AutoCoProbeMode) {
-        runCommand(label: "启动 Auto-CO 探测") { [self] in
+        runCommand(label: mode == .deep ? "启动 CPU 全量自动调优" : "启动 CPU 快速自动调优") { [self] in
             let ack = try await requireClient().call(.startAutoCoProbe, params: .init(mode: mode))
             ingestTelemetry(ack.status, updatedProfiles: ack.profiles, updatedConfig: ack.config)
         }
     }
 
     func cancelAutoCoProbe() {
-        runCommand(label: "中止 Auto-CO 探测") { [self] in
+        runCommand(label: "中止 CPU 自动调优") { [self] in
             let ack = try await requireClient().call(.cancelAutoCoProbe)
             ingestTelemetry(ack.status, updatedProfiles: ack.profiles, updatedConfig: ack.config)
         }
     }
 
-    func applyAutoCoRecommendation() {
-        runCommand(label: "应用推荐负压值") { [self] in
-            let ack = try await requireClient().call(.applyAutoCoRecommendation)
+    func applyAutoCoRecommendation(applyAllProfiles: Bool = false) {
+        runCommand(label: applyAllProfiles ? "应用全量四档调优方案" : "应用当前档推荐调优方案") { [self] in
+            let ack = try await requireClient().call(.applyAutoCoRecommendation,
+                                                     params: .init(applyAllProfiles: applyAllProfiles))
             ingestTelemetry(ack.status, updatedProfiles: ack.profiles, updatedConfig: ack.config)
             await refreshProfilesFromDaemon()
         }
@@ -1233,6 +1330,19 @@ private final class WeakStoreBox: @unchecked Sendable {
     weak var store: ControlCenterStore?
     init(store: ControlCenterStore) {
         self.store = store
+    }
+}
+
+@MainActor
+private final class WeakObserverBox {
+    let id: ObjectIdentifier
+    weak var owner: AnyObject?
+    let handler: @MainActor () -> Void
+
+    init(id: ObjectIdentifier, owner: AnyObject, handler: @escaping @MainActor () -> Void) {
+        self.id = id
+        self.owner = owner
+        self.handler = handler
     }
 }
 

@@ -1,0 +1,183 @@
+{
+  "activeProfileID" : "smart",
+  "biosCoTakeover" : false,
+  "cooperative" : {
+    "enabled" : true,
+    "maxFanFeedforwardRPM" : 600,
+    "minCpuStapmW" : 25,
+    "policy" : "balanced",
+    "skinTempTargetC" : 46
+  },
+  "customProfiles" : [
+    {
+      "batteryHz" : 120,
+      "cpuCurve" : [
+        {
+          "rpm" : 1600,
+          "tempC" : 45
+        },
+        {
+          "rpm" : 2200,
+          "tempC" : 60
+        },
+        {
+          "rpm" : 3100,
+          "tempC" : 75
+        },
+        {
+          "rpm" : 4300,
+          "tempC" : 88
+        },
+        {
+          "rpm" : 5500,
+          "tempC" : 94
+        }
+      ],
+      "cpuTuning" : {
+        "biosCoTakeover" : false,
+        "boostLimitMHz" : 5250,
+        "ccdOffsets" : {
+          "ccd0" : -20,
+          "ccd1" : -16
+        },
+        "coAll" : -12,
+        "fastW" : 85,
+        "slowW" : 72,
+        "stapmW" : 60,
+        "tctlC" : 85
+      },
+      "gpuCurve" : [
+        {
+          "rpm" : 1600,
+          "tempC" : 45
+        },
+        {
+          "rpm" : 2200,
+          "tempC" : 58
+        },
+        {
+          "rpm" : 3200,
+          "tempC" : 70
+        },
+        {
+          "rpm" : 4400,
+          "tempC" : 82
+        },
+        {
+          "rpm" : 5500,
+          "tempC" : 90
+        }
+      ],
+      "id" : "render_silent",
+      "name" : "静音渲染",
+      "smoothing" : {
+        "cpuFanIndex" : 0,
+        "emergencyTempC" : 94,
+        "fallDelaySec" : 12,
+        "hysteresisC" : 3,
+        "maxRampDownRPMPerSec" : 100,
+        "maxRampUpRPMPerSec" : 500,
+        "sharedHeatsinkDeltaRPM" : 500,
+        "staleTimeoutSec" : 3,
+        "startupFreshSamples" : 3,
+        "tachMismatchRPM" : 800,
+        "tachMismatchSec" : 5,
+        "tachSpinupGraceSec" : 6
+      }
+    }
+  ],
+  "profileOverrides" : {
+    "smart" : {
+      "batteryHz" : 240,
+      "cpuCurve" : [
+        {
+          "rpm" : 1900,
+          "tempC" : 50
+        },
+        {
+          "rpm" : 2300,
+          "tempC" : 60
+        },
+        {
+          "rpm" : 2900,
+          "tempC" : 70
+        },
+        {
+          "rpm" : 3500,
+          "tempC" : 78
+        },
+        {
+          "rpm" : 4100,
+          "tempC" : 85
+        },
+        {
+          "rpm" : 4700,
+          "tempC" : 91
+        },
+        {
+          "rpm" : 5500,
+          "tempC" : 96
+        }
+      ],
+      "cpuTuning" : {
+        "biosCoTakeover" : false,
+        "boostLimitMHz" : 5250,
+        "ccdOffsets" : {
+          "ccd0" : -20,
+          "ccd1" : -18
+        },
+        "coAll" : -18,
+        "fastW" : 75,
+        "slowW" : 65,
+        "stapmW" : 55,
+        "tctlC" : 82
+      },
+      "gpuCurve" : [
+        {
+          "rpm" : 1900,
+          "tempC" : 45
+        },
+        {
+          "rpm" : 2400,
+          "tempC" : 55
+        },
+        {
+          "rpm" : 3000,
+          "tempC" : 63
+        },
+        {
+          "rpm" : 3600,
+          "tempC" : 70
+        },
+        {
+          "rpm" : 4200,
+          "tempC" : 76
+        },
+        {
+          "rpm" : 4800,
+          "tempC" : 83
+        },
+        {
+          "rpm" : 5500,
+          "tempC" : 90
+        }
+      ],
+      "id" : "smart",
+      "name" : "智能",
+      "smoothing" : {
+        "cpuFanIndex" : 0,
+        "emergencyTempC" : 96,
+        "fallDelaySec" : 10,
+        "hysteresisC" : 3,
+        "maxRampDownRPMPerSec" : 100,
+        "maxRampUpRPMPerSec" : 600,
+        "sharedHeatsinkDeltaRPM" : 600,
+        "staleTimeoutSec" : 3,
+        "startupFreshSamples" : 3,
+        "tachMismatchRPM" : 800,
+        "tachMismatchSec" : 5,
+        "tachSpinupGraceSec" : 6
+      }
+    }
+  }
+}

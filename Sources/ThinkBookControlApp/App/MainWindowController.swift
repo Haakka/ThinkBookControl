@@ -1,5 +1,4 @@
 import AppKit
-import SwiftUI
 
 @MainActor
 final class MainWindowController: NSWindowController, NSWindowDelegate {
@@ -10,11 +9,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate {
         self.store = store
         self.onCloseCallback = onClose
 
-        let rootView = MainConsoleView(store: store)
-        let hostingController = NSHostingController(rootView: rootView)
-        // The window owns its size. Scrolling and telemetry must not trigger ideal-size measurements.
-        hostingController.sizingOptions = []
-
+        let rootController = MainConsoleViewController(store: store)
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 1160, height: 760),
             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
@@ -28,7 +23,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate {
         window.isMovableByWindowBackground = false
         window.minSize = NSSize(width: 960, height: 660)
         window.isReleasedWhenClosed = false
-        window.contentViewController = hostingController
+        window.contentViewController = rootController
         window.appearance = store.preferences.appearanceMode.nsAppearance
         window.backgroundColor = TBColor.canvasNSColor(for: store.preferences.appearanceMode)
         window.center()
@@ -50,11 +45,20 @@ final class MainWindowController: NSWindowController, NSWindowDelegate {
     }
 
     func showAndActivate() {
-        NSApp.setActivationPolicy(.regular)
+        let wasAccessory = NSApp.activationPolicy() != .regular
+        if wasAccessory {
+            NSApp.setActivationPolicy(.regular)
+        }
         applyAppearance(store.preferences.appearanceMode)
         showWindow(nil)
         window?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
+        if wasAccessory {
+            DispatchQueue.main.async { [weak self] in
+                NSApp.activate(ignoringOtherApps: true)
+                self?.window?.makeKeyAndOrderFront(nil)
+            }
+        }
         store.setMainConsoleVisible(true)
     }
 
@@ -71,6 +75,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
+        window?.contentViewController = nil
         store.setMainConsoleVisible(false)
         NSApp.setActivationPolicy(.accessory)
         onCloseCallback()

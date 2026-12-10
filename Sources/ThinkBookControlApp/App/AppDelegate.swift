@@ -13,13 +13,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let store = ControlCenterStore()
         let hudController = HUDPanelController()
         let statusItemController = UnifiedStatusItemController(store: store)
-        let mainWindowController = MainWindowController(store: store) { [weak statusItemController] in
-            statusItemController?.refresh()
-        }
 
-        store.onOpenMainConsole = { [weak statusItemController, weak mainWindowController] in
-            statusItemController?.closePopover()
-            mainWindowController?.showAndActivate()
+        store.onOpenMainConsole = { [weak self] in
+            self?.openMainConsole()
         }
 
         store.onShowHUD = { [weak hudController] payload in
@@ -34,33 +30,55 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             statusItemController?.refresh()
         }
 
-        store.onAppearanceChanged = { [weak mainWindowController, weak statusItemController, weak hudController] mode in
-            mainWindowController?.applyAppearance(mode)
+        store.onAppearanceChanged = { [weak self, weak statusItemController, weak hudController] mode in
+            self?.mainWindowController?.applyAppearance(mode)
             statusItemController?.applyAppearance(mode)
             hudController?.applyAppearance(mode)
         }
 
         let initialMode = store.preferences.appearanceMode
-        mainWindowController.applyAppearance(initialMode)
         statusItemController.applyAppearance(initialMode)
         hudController.applyAppearance(initialMode)
 
         self.store = store
         self.hudController = hudController
         self.statusItemController = statusItemController
-        self.mainWindowController = mainWindowController
 
         store.start()
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         if !flag {
+            openMainConsole()
+        } else {
             mainWindowController?.showAndActivate()
         }
         return true
     }
 
-    func applicationWillTerminate(_ notification: Notification) {
-        store?.stop(waitForHistoryFlush: true)
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard let store else { return .terminateNow }
+        Task {
+            await store.stop()
+            sender.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
+    }
+
+    private func openMainConsole() {
+        statusItemController?.closePopover()
+        if let existing = mainWindowController {
+            existing.showAndActivate()
+            return
+        }
+        guard let store else { return }
+        let controller = MainWindowController(store: store) { [weak self] in
+            Task { @MainActor [weak self] in
+                self?.mainWindowController = nil
+                self?.statusItemController?.refresh()
+            }
+        }
+        self.mainWindowController = controller
+        controller.showAndActivate()
     }
 }

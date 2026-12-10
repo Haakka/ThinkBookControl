@@ -1,0 +1,52 @@
+{
+  "goldenFiles" : [
+    "golden/manifest.json",
+    "golden/ipc_cases.json",
+    "golden/ipc_wire_frames.jsonl",
+    "golden/cli_contract.json",
+    "golden/configs/control-config-full.json",
+    "golden/configs/control-config-legacy-minimal.json",
+    "golden/configs/legacy-status.json",
+    "golden/configs/co-probe-state-sample.json",
+    "golden/configs/fmax-restore-sample.json"
+  ],
+  "maxFrameBytes" : 524288,
+  "methodCount" : 27,
+  "methods" : [
+    "getStatus",
+    "getGpuProcesses",
+    "subscribeTelemetry",
+    "setProfile",
+    "saveCustomProfile",
+    "deleteCustomProfile",
+    "setManualFan",
+    "clearManualFan",
+    "triggerTurboBlast",
+    "cancelTurboBlast",
+    "updateProfileCurve",
+    "applyCpuTuning",
+    "confirmTrialMode",
+    "cancelTrialMode",
+    "setBiosCoTakeover",
+    "startAutoCoProbe",
+    "cancelAutoCoProbe",
+    "applyAutoCoRecommendation",
+    "dismissAutoCoResult",
+    "releaseAutoEC",
+    "resetCpuCoZero",
+    "exportDiagnostics",
+    "setCooperativeConfig",
+    "clearFaultLatch",
+    "getCpuTuningReadback",
+    "setCpuBoostLimit",
+    "testCpuBoostLimit"
+  ],
+  "replayFiles" : [
+    "replay/thermal_safety_replay.json",
+    "replay/cooperative_replay.json",
+    "replay/rapl_replay.json",
+    "replay/autoco_replay.json"
+  ],
+  "schemaVersion" : 1,
+  "socketPath" : "/var/run/thinkbook-control.sock"
+}

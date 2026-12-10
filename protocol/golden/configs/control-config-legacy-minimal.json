@@ -1,0 +1,38 @@
+{
+  "activeProfileID": "office",
+  "customProfiles": [
+    {
+      "cpuCurve": [
+        { "rpm": 1800, "tempC": 50 },
+        { "rpm": 4500, "tempC": 90 }
+      ],
+      "cpuTuning": {
+        "coAll": -12,
+        "fastW": 65,
+        "slowW": 55,
+        "stapmW": 45,
+        "tctlC": 80
+      },
+      "gpuCurve": [
+        { "rpm": 1800, "tempC": 50 },
+        { "rpm": 4500, "tempC": 90 }
+      ],
+      "id": "legacy_custom",
+      "name": "旧版配置",
+      "smoothing": {
+        "cpuFanIndex": 0,
+        "emergencyTempC": 90,
+        "fallDelaySec": 15,
+        "hysteresisC": 3,
+        "maxRampDownRPMPerSec": 100,
+        "maxRampUpRPMPerSec": 600,
+        "sharedHeatsinkDeltaRPM": 600,
+        "staleTimeoutSec": 3,
+        "startupFreshSamples": 3,
+        "tachMismatchRPM": 800,
+        "tachMismatchSec": 5,
+        "tachSpinupGraceSec": 6
+      }
+    }
+  ]
+}

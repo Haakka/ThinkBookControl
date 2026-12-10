@@ -56,26 +56,86 @@ public struct FanSmoothingConfig: Codable, Equatable, Sendable {
     }
 }
 
+public struct CpuCcdOffsets: Codable, Equatable, Sendable {
+    public var ccd0: Int
+    public var ccd1: Int
+
+    public init(ccd0: Int, ccd1: Int) {
+        self.ccd0 = ccd0
+        self.ccd1 = ccd1
+    }
+
+    public var clamped: Self {
+        .init(ccd0: CpuTuningConfig.clampCO(ccd0), ccd1: CpuTuningConfig.clampCO(ccd1))
+    }
+}
+
 public struct CpuTuningConfig: Codable, Equatable, Sendable {
     public var stapmW: Int
     public var slowW: Int
     public var fastW: Int
     public var tctlC: Int
     public var biosCoTakeover: Bool
+    public var boostLimitMHz: Int?
+    public var ccdOffsets: CpuCcdOffsets? {
+        didSet {
+            ccdOffsets = ccdOffsets?.clamped
+            if let ccdOffsets { offset = max(offset, ccdOffsets.ccd0, ccdOffsets.ccd1) }
+        }
+    }
     private var offset: Int
+
+    public static let coRange = -25...0
+    public static let boostLimitRange = 4_000...5_450
+
+    public static func clampCO(_ offset: Int) -> Int {
+        max(coRange.lowerBound, min(coRange.upperBound, offset))
+    }
 
     public var coAll: Int {
         get { offset }
-        set { offset = max(-25, min(0, newValue)) }
+        set {
+            offset = Self.clampCO(newValue)
+            if let ccdOffsets { offset = max(offset, ccdOffsets.ccd0, ccdOffsets.ccd1) }
+        }
     }
 
-    public init(stapmW: Int, slowW: Int, fastW: Int, tctlC: Int, coAll: Int = -15, biosCoTakeover: Bool = false) {
+    public init(stapmW: Int, slowW: Int, fastW: Int, tctlC: Int, coAll: Int = -15, biosCoTakeover: Bool = false,
+                ccdOffsets: CpuCcdOffsets? = nil, boostLimitMHz: Int? = nil) {
         self.stapmW = stapmW
         self.slowW = slowW
         self.fastW = fastW
         self.tctlC = tctlC
-        self.offset = max(-25, min(0, coAll))
+        self.offset = Self.clampCO(coAll)
         self.biosCoTakeover = biosCoTakeover
+        self.boostLimitMHz = boostLimitMHz.flatMap { Self.boostLimitRange.contains($0) ? $0 : nil }
+        self.ccdOffsets = ccdOffsets?.clamped
+        if let ccdOffsets = self.ccdOffsets { offset = max(offset, ccdOffsets.ccd0, ccdOffsets.ccd1) }
+    }
+
+    public func hasSameCurve(as other: Self) -> Bool {
+        biosCoTakeover == other.biosCoTakeover && coAll == other.coAll && ccdOffsets == other.ccdOffsets
+    }
+
+    public func requiresCurveTrial(comparedWith previous: Self) -> Bool {
+        guard !biosCoTakeover else { return false }
+        if let next = ccdOffsets {
+            guard let prior = previous.ccdOffsets, !previous.biosCoTakeover else { return true }
+            return next.ccd0 < prior.ccd0 || next.ccd1 < prior.ccd1
+        }
+        let prior = previous.ccdOffsets.map { max($0.ccd0, $0.ccd1) } ?? previous.coAll
+        return coAll < prior
+    }
+
+    public func requiresCurveTrial(comparedWith previous: Self, applied: Self?) -> Bool {
+        if requiresCurveTrial(comparedWith: previous) { return true }
+        guard !biosCoTakeover, ccdOffsets != nil, !hasSameCurve(as: previous) else { return false }
+        return applied.map { requiresCurveTrial(comparedWith: $0) } ?? true
+    }
+
+    public mutating func useAllCoreCO(_ offset: Int) {
+        ccdOffsets = nil
+        coAll = offset
     }
 
     public var clamped: Self {
@@ -83,11 +143,12 @@ public struct CpuTuningConfig: Codable, Equatable, Sendable {
         let slow = max(stapm, min(105, slowW))
         return Self(
             stapmW: stapm, slowW: slow, fastW: max(slow, min(120, fastW)),
-            tctlC: max(60, min(95, tctlC)), coAll: coAll, biosCoTakeover: biosCoTakeover
+            tctlC: max(60, min(95, tctlC)), coAll: coAll, biosCoTakeover: biosCoTakeover,
+            ccdOffsets: ccdOffsets, boostLimitMHz: boostLimitMHz
         )
     }
 
-    private enum CodingKeys: String, CodingKey { case stapmW, slowW, fastW, tctlC, coAll, biosCoTakeover }
+    private enum CodingKeys: String, CodingKey { case stapmW, slowW, fastW, tctlC, coAll, biosCoTakeover, ccdOffsets, boostLimitMHz }
 
     public init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
@@ -97,7 +158,9 @@ public struct CpuTuningConfig: Codable, Equatable, Sendable {
             fastW: try values.decode(Int.self, forKey: .fastW),
             tctlC: try values.decode(Int.self, forKey: .tctlC),
             coAll: try values.decodeIfPresent(Int.self, forKey: .coAll) ?? -15,
-            biosCoTakeover: try values.decodeIfPresent(Bool.self, forKey: .biosCoTakeover) ?? false
+            biosCoTakeover: try values.decodeIfPresent(Bool.self, forKey: .biosCoTakeover) ?? false,
+            ccdOffsets: try values.decodeIfPresent(CpuCcdOffsets.self, forKey: .ccdOffsets),
+            boostLimitMHz: try values.decodeIfPresent(Int.self, forKey: .boostLimitMHz)
         )
     }
 
@@ -107,8 +170,92 @@ public struct CpuTuningConfig: Codable, Equatable, Sendable {
         try values.encode(slowW, forKey: .slowW)
         try values.encode(fastW, forKey: .fastW)
         try values.encode(tctlC, forKey: .tctlC)
+        // Older daemons only see the all-core fallback. It must be no deeper than either CCD.
         try values.encode(coAll, forKey: .coAll)
         try values.encode(biosCoTakeover, forKey: .biosCoTakeover)
+        try values.encodeIfPresent(ccdOffsets, forKey: .ccdOffsets)
+        try values.encodeIfPresent(boostLimitMHz, forKey: .boostLimitMHz)
+    }
+}
+
+public struct CpuPowerLimits: Codable, Equatable, Sendable {
+    public let stapmW: Int
+    public let slowW: Int
+    public let fastW: Int
+    public let tctlC: Int
+
+    public init(_ tuning: CpuTuningConfig) {
+        let tuning = tuning.clamped
+        stapmW = tuning.stapmW
+        slowW = tuning.slowW
+        fastW = tuning.fastW
+        tctlC = tuning.tctlC
+    }
+
+    public var tuning: CpuTuningConfig {
+        .init(stapmW: stapmW, slowW: slowW, fastW: fastW, tctlC: tctlC, coAll: 0)
+    }
+}
+
+public struct CpuTuningReadback: Codable, Equatable, Sendable {
+    public struct Reading: Codable, Equatable, Sendable {
+        public let status: UInt32
+        public let raw: UInt32
+    }
+
+    public struct Core: Codable, Equatable, Sendable {
+        public let ccd: Int
+        public let core: Int
+        public let status: UInt32
+        public let raw: UInt32
+    }
+
+    public let cores: [Core]
+    public let boost: Reading
+
+    public var hasExpectedCoreLayout: Bool {
+        guard cores.count == 16, cores.allSatisfy({ (0..<2).contains($0.ccd) && (0..<8).contains($0.core) }) else {
+            return false
+        }
+        return Set(cores.map { $0.ccd * 8 + $0.core }).count == 16
+    }
+}
+
+public struct CpuBoostStatus: Codable, Equatable, Sendable {
+    public var capMHz: Int?
+    public var originalMHz: Int?
+    public var error: String?
+
+    public init(capMHz: Int? = nil, originalMHz: Int? = nil, error: String? = nil) {
+        self.capMHz = capMHz
+        self.originalMHz = originalMHz
+        self.error = error
+    }
+}
+
+public enum SmuCapability: String, Codable, Equatable, Sendable {
+    case unknown, readable, verified, unsupported
+
+    public var isSupported: Bool { self == .readable || self == .verified }
+}
+
+public struct CpuTuningSupport: Codable, Equatable, Sendable {
+    public var perCcd: SmuCapability = .unknown
+    public var fmax: SmuCapability = .unknown
+    public var allCoreFallbackCO: Int?
+    public var limitsError: String?
+    public var curveError: String?
+
+    public init() {}
+}
+
+public enum CpuBoostRecommendation: Equatable, Sendable {
+    case limit(Int)
+    case firmware
+
+    public var limitMHz: Int? {
+        if case .limit(let mhz) = self { return mhz }
+        return nil
     }
 }
 
@@ -122,6 +269,16 @@ public struct ScenarioProfile: Codable, Equatable, Identifiable, Sendable {
     public var batteryHz: Int?
 
     public var isFactoryAuto: Bool { id == Self.auto.id }
+
+    public var boostRecommendation: CpuBoostRecommendation? {
+        switch id {
+        case Self.eco.id: .limit(4750)
+        case Self.office.id: .limit(5000)
+        case Self.smart.id: .limit(5250)
+        case Self.beast.id: .firmware
+        default: nil
+        }
+    }
 
     public init(
         id: String, name: String, cpuTuning: CpuTuningConfig?, cpuCurve: [FanCurvePoint],
@@ -238,14 +395,19 @@ public enum AutoCoProbeMode: String, Codable, CaseIterable, Sendable {
 
     public var candidates: [Int] {
         switch self {
-        case .quick: [-10, -15, -20, -25]
-        case .deep: [-5, -10, -15, -18, -20, -22, -25]
+        case .quick: [-10, -15, -18, -20, -22]
+        case .deep: [-10, -15, -18, -20, -22]
         }
     }
 
-    public var margin: Int { self == .quick ? 5 : 3 }
-    public var singleCoreSeconds: TimeInterval { self == .quick ? 20 : 45 }
-    public var allCoreSeconds: TimeInterval { self == .quick ? 25 : 40 }
+    public var fmaxCandidates: [Int] { [4500, 4750, 5000, 5250, 5450] }
+    public var sweepsAllProfiles: Bool { self == .deep }
+    public var margin: Int { 2 }
+    public var singleCoreSeconds: TimeInterval { self == .quick ? 18 : 35 }
+    public var allCoreSeconds: TimeInterval { self == .quick ? 22 : 40 }
+    public var fmaxSingleCoreSeconds: TimeInterval { self == .quick ? 10 : 12 }
+    public var fmaxAllCoreSeconds: TimeInterval { self == .quick ? 16 : 20 }
+    public var stepLoadSeconds: TimeInterval { self == .quick ? 12 : 24 }
 }
 
 public enum AutoCoProbeStatus: String, Codable, Sendable {
@@ -253,7 +415,91 @@ public enum AutoCoProbeStatus: String, Codable, Sendable {
 }
 
 public enum AutoCoProbePhase: String, Codable, Sendable {
-    case baseline, singleCorePulse, allCoreThroughput
+    case baseline, singleCorePulse, allCoreThroughput, combinedVerify, fmaxSweep
+}
+
+public struct AutoFmaxProfileTarget: Codable, Equatable, Sendable {
+    public var profileID: String
+    public var profileName: String
+    public var stapmW: Int
+
+    public init(profileID: String, profileName: String, stapmW: Int) {
+        self.profileID = profileID
+        self.profileName = profileName
+        self.stapmW = stapmW
+    }
+}
+
+public struct AutoFmaxPointResult: Codable, Equatable, Sendable {
+    public var mhz: Int
+    public var singleCoreScore: Double?
+    public var singleCorePeakTempC: Double?
+    public var singleCorePowerW: Double?
+    public var allCoreScore: Double?
+    public var allCoreMeanTempC: Double?
+    public var allCorePowerW: Double?
+    public var allCoreFanRPM: Double?
+    public var clockStretched: Bool
+
+    public var performancePerWatt: Double? {
+        guard let allCoreScore, let allCorePowerW, allCorePowerW > 0 else { return nil }
+        return allCoreScore / allCorePowerW
+    }
+
+    public init(
+        mhz: Int, singleCoreScore: Double? = nil, singleCorePeakTempC: Double? = nil,
+        singleCorePowerW: Double? = nil, allCoreScore: Double? = nil, allCoreMeanTempC: Double? = nil,
+        allCorePowerW: Double? = nil, allCoreFanRPM: Double? = nil, clockStretched: Bool = false
+    ) {
+        self.mhz = mhz
+        self.singleCoreScore = singleCoreScore
+        self.singleCorePeakTempC = singleCorePeakTempC
+        self.singleCorePowerW = singleCorePowerW
+        self.allCoreScore = allCoreScore
+        self.allCoreMeanTempC = allCoreMeanTempC
+        self.allCorePowerW = allCorePowerW
+        self.allCoreFanRPM = allCoreFanRPM
+        self.clockStretched = clockStretched
+    }
+}
+
+public struct AutoProfileTuningRecommendation: Codable, Equatable, Identifiable, Sendable {
+    public var id: String { profileID }
+    public var profileID: String
+    public var profileName: String
+    public var recommendedCO: Int?
+    public var recommendedCcdOffsets: CpuCcdOffsets?
+    public var recommendedBoostLimitMHz: Int?
+    public var clockStretchingDetected: Bool
+    public var rationale: String
+    public var fmaxPoints: [AutoFmaxPointResult]
+
+    public init(
+        profileID: String, profileName: String, recommendedCO: Int? = nil,
+        recommendedCcdOffsets: CpuCcdOffsets? = nil, recommendedBoostLimitMHz: Int? = nil,
+        clockStretchingDetected: Bool = false, rationale: String = "",
+        fmaxPoints: [AutoFmaxPointResult] = []
+    ) {
+        self.profileID = profileID
+        self.profileName = profileName
+        self.recommendedCO = recommendedCO
+        self.recommendedCcdOffsets = recommendedCcdOffsets
+        self.recommendedBoostLimitMHz = recommendedBoostLimitMHz
+        self.clockStretchingDetected = clockStretchingDetected
+        self.rationale = rationale
+        self.fmaxPoints = fmaxPoints
+    }
+}
+
+public enum AutoCoProbeCCD: String, Codable, Equatable, Sendable {
+    case ccd0, ccd1
+
+    public func offsets(for candidate: Int) -> CpuCcdOffsets {
+        switch self {
+        case .ccd0: .init(ccd0: candidate, ccd1: 0)
+        case .ccd1: .init(ccd0: 0, ccd1: candidate)
+        }
+    }
 }
 
 public struct AutoCoStepResult: Codable, Equatable, Sendable {
@@ -294,8 +540,64 @@ public struct AutoCoProbeState: Codable, Equatable, Sendable {
     public var steps: [AutoCoStepResult] = []
     public var reason: String?
     public var holdCOAtZero: Bool = false
+    public var ccd: AutoCoProbeCCD?
+    public var completedCcd0: AutoCoCcdResult?
+    public var recommendedCcdOffsets: CpuCcdOffsets?
+    public var combinedResult: AutoCoStepResult?
+    public var includeCombinedVerify: Bool = false
+    public var fmaxTargets: [AutoFmaxProfileTarget] = []
+    public var fmaxProfileIndex: Int = 0
+    public var fmaxCandidateIndex: Int = 0
+    public var activeProfileID: String?
+    public var activeFmaxMHz: Int?
+    public var currentFmaxPoints: [AutoFmaxPointResult] = []
+    public var profileRecommendations: [AutoProfileTuningRecommendation] = []
+    public var recommendedBoostLimitMHz: Int?
 
     public init() {}
+
+    private enum CodingKeys: String, CodingKey {
+        case status, mode, bootID, phase, candidateCO, lastPassedCO, failedCO, recommendedCO
+        case baseline, steps, reason, holdCOAtZero, ccd, completedCcd0, recommendedCcdOffsets
+        case combinedResult, includeCombinedVerify, fmaxTargets, fmaxProfileIndex, fmaxCandidateIndex
+        case activeProfileID, activeFmaxMHz, currentFmaxPoints, profileRecommendations, recommendedBoostLimitMHz
+    }
+
+    public init(from decoder: Decoder) throws {
+        let v = try decoder.container(keyedBy: CodingKeys.self)
+        status = try v.decodeIfPresent(AutoCoProbeStatus.self, forKey: .status) ?? .idle
+        mode = try v.decodeIfPresent(AutoCoProbeMode.self, forKey: .mode)
+        bootID = try v.decodeIfPresent(String.self, forKey: .bootID)
+        phase = try v.decodeIfPresent(AutoCoProbePhase.self, forKey: .phase)
+        candidateCO = try v.decodeIfPresent(Int.self, forKey: .candidateCO)
+        lastPassedCO = try v.decodeIfPresent(Int.self, forKey: .lastPassedCO) ?? 0
+        failedCO = try v.decodeIfPresent(Int.self, forKey: .failedCO)
+        recommendedCO = try v.decodeIfPresent(Int.self, forKey: .recommendedCO)
+        baseline = try v.decodeIfPresent(AutoCoStepResult.self, forKey: .baseline)
+        steps = try v.decodeIfPresent([AutoCoStepResult].self, forKey: .steps) ?? []
+        reason = try v.decodeIfPresent(String.self, forKey: .reason)
+        holdCOAtZero = try v.decodeIfPresent(Bool.self, forKey: .holdCOAtZero) ?? false
+        ccd = try v.decodeIfPresent(AutoCoProbeCCD.self, forKey: .ccd)
+        completedCcd0 = try v.decodeIfPresent(AutoCoCcdResult.self, forKey: .completedCcd0)
+        recommendedCcdOffsets = try v.decodeIfPresent(CpuCcdOffsets.self, forKey: .recommendedCcdOffsets)
+        combinedResult = try v.decodeIfPresent(AutoCoStepResult.self, forKey: .combinedResult)
+        includeCombinedVerify = try v.decodeIfPresent(Bool.self, forKey: .includeCombinedVerify) ?? false
+        fmaxTargets = try v.decodeIfPresent([AutoFmaxProfileTarget].self, forKey: .fmaxTargets) ?? []
+        fmaxProfileIndex = try v.decodeIfPresent(Int.self, forKey: .fmaxProfileIndex) ?? 0
+        fmaxCandidateIndex = try v.decodeIfPresent(Int.self, forKey: .fmaxCandidateIndex) ?? 0
+        activeProfileID = try v.decodeIfPresent(String.self, forKey: .activeProfileID)
+        activeFmaxMHz = try v.decodeIfPresent(Int.self, forKey: .activeFmaxMHz)
+        currentFmaxPoints = try v.decodeIfPresent([AutoFmaxPointResult].self, forKey: .currentFmaxPoints) ?? []
+        profileRecommendations = try v.decodeIfPresent([AutoProfileTuningRecommendation].self, forKey: .profileRecommendations) ?? []
+        recommendedBoostLimitMHz = try v.decodeIfPresent(Int.self, forKey: .recommendedBoostLimitMHz)
+    }
+}
+
+public struct AutoCoCcdResult: Codable, Equatable, Sendable {
+    public var baseline: AutoCoStepResult?
+    public var steps: [AutoCoStepResult]
+    public var failedCO: Int?
+    public var recommendedCO: Int
 }
 
 public struct FanRPM: Codable, Equatable, Sendable {
@@ -316,6 +618,10 @@ public struct FanLimits: Codable, Equatable, Sendable {
     public init(minimum: FanRPM, maximum: FanRPM) {
         self.minimum = minimum
         self.maximum = maximum
+    }
+
+    public var isValid: Bool {
+        zip(minimum.values, maximum.values).allSatisfy { $0 > 0 && $0 <= $1 && $1 <= SensorSanitizer.fanRPMRange.upperBound }
     }
 
     public static let reference = Self(minimum: .init(1500, 1500), maximum: .init(5500, 5500))
@@ -373,6 +679,9 @@ public struct TelemetrySnapshot: Codable, Equatable, Sendable {
     public var driverError: String?
     public var firmwareLimits: [String: Int] = [:]
     public var cpuTuning: CpuTuningConfig?
+    public var cpuPowerLimits: CpuPowerLimits?
+    public var cpuBoost: CpuBoostStatus?
+    public var cpuTuningSupport: CpuTuningSupport?
     public var cpuTuningError: String?
     public var manualFan: ManualFanOverride?
     public var turboBlast: TurboBlastState?
@@ -437,6 +746,9 @@ public struct TelemetrySnapshot: Codable, Equatable, Sendable {
         driverError = try values.decodeIfPresent(String.self, forKey: .driverError)
         firmwareLimits = try values.decodeIfPresent([String: Int].self, forKey: .firmwareLimits) ?? [:]
         cpuTuning = try values.decodeIfPresent(CpuTuningConfig.self, forKey: .cpuTuning)
+        cpuPowerLimits = try values.decodeIfPresent(CpuPowerLimits.self, forKey: .cpuPowerLimits)
+        cpuBoost = try values.decodeIfPresent(CpuBoostStatus.self, forKey: .cpuBoost)
+        cpuTuningSupport = try values.decodeIfPresent(CpuTuningSupport.self, forKey: .cpuTuningSupport)
         cpuTuningError = try values.decodeIfPresent(String.self, forKey: .cpuTuningError)
         manualFan = try values.decodeIfPresent(ManualFanOverride.self, forKey: .manualFan)
         turboBlast = try values.decodeIfPresent(TurboBlastState.self, forKey: .turboBlast)

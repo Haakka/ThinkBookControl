@@ -235,7 +235,7 @@ final class NativeMenuBarCardViewController: NSViewController {
             alertKind = .openDiagnostics
         } else if let trial = snap.trialMode {
             let rem = ThinkBookTheme.remainingSeconds(until: trial.expiresAt, now: now)
-            alertText = "CO \(ThinkBookTheme.plainInt(trial.candidate.coAll)) 试运行 · 剩余 \(ThinkBookTheme.plainInt(rem))s"
+            alertText = "\(ThinkBookTheme.coSummary(trial.candidate)) 试运行 · 剩余 \(ThinkBookTheme.plainInt(rem))s"
             alertIcon = "timer"
             alertColor = 0x5856D6
             alertActionLabelSet(&alertBtn, kind: &alertKind)
@@ -246,7 +246,9 @@ final class NativeMenuBarCardViewController: NSViewController {
             alertBtn = "查看"
             alertKind = .openCpuTuning
         } else if snap.autoCoProbe.status == .recoveredAfterReboot {
-            alertText = "重启恢复 · 推荐 CO \(ThinkBookTheme.plainInt(snap.autoCoProbe.recommendedCO ?? 0))"
+            let co = snap.autoCoProbe.recommendedCcdOffsets.map(ThinkBookTheme.coSummary)
+                ?? "CO \(ThinkBookTheme.plainInt(snap.autoCoProbe.recommendedCO ?? 0))"
+            alertText = "重启恢复 · 推荐 \(co)"
             alertIcon = "shield.lefthalf.filled.badge.checkmark"
             alertColor = 0xF59E0B
             alertBtn = "查看"
@@ -508,7 +510,7 @@ private enum CardInteractionAction {
 
 // MARK: - Opaque Pure CoreGraphics Card Canvas (Zero SwiftUI / Zero RenderBox / Zero Shadow)
 
-private final class NativeCardCanvasView: NSView {
+private final class NativeCardCanvasView: TBBitmapCanvasView {
     private struct HitTarget {
         let rect: NSRect
         let enabled: Bool
@@ -532,15 +534,29 @@ private final class NativeCardCanvasView: NSView {
 
     override var isFlipped: Bool { true }
     override var isOpaque: Bool { true }
+    override var mouseDownCanMoveWindow: Bool { false }
+
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    private var pressedTargetIndex: Int?
 
     func update(state: CardRenderState) {
         self.state = state
         needsDisplay = true
     }
 
+    override func mouseDown(with event: NSEvent) {
+        let pt = convert(event.locationInWindow, from: nil)
+        pressedTargetIndex = hitTargets.lastIndex(where: { $0.enabled && $0.rect.contains(pt) })
+    }
+
     override func mouseUp(with event: NSEvent) {
         let pt = convert(event.locationInWindow, from: nil)
-        for target in hitTargets.reversed() {
+        let hitIdx = hitTargets.lastIndex(where: { $0.enabled && $0.rect.contains(pt) })
+        let chosenIdx = hitIdx ?? pressedTargetIndex
+        pressedTargetIndex = nil
+        if let idx = chosenIdx, hitTargets.indices.contains(idx) {
+            let target = hitTargets[idx]
             if target.enabled && target.rect.contains(pt) {
                 handler(target.action)
                 return
@@ -550,7 +566,7 @@ private final class NativeCardCanvasView: NSView {
 
     // MARK: - CoreGraphics Drawing
 
-    override func draw(_ dirtyRect: NSRect) {
+    override func renderBitmap(in ctx: CGContext, bounds: CGRect) {
         hitTargets.removeAll(keepingCapacity: true)
         let dark = state.isDark
 
@@ -1005,17 +1021,10 @@ private final class NativeCardCanvasView: NSView {
     }
 
     private func drawSymbol(_ name: String, size: CGFloat, color: NSColor, in rect: NSRect) {
-        let cfg = NSImage.SymbolConfiguration(pointSize: size, weight: .semibold)
-        guard let base = NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(cfg) else {
+        guard let tinted = TBAppKitTheme.symbolImage(name, pointSize: size, weight: .semibold, color: color) else {
             return
         }
-        let tinted = NSImage(size: base.size, flipped: false) { dst in
-            color.set()
-            base.draw(in: dst)
-            dst.fill(using: .sourceAtop)
-            return true
-        }
-        let s = base.size
+        let s = tinted.size
         let drawRect = NSRect(
             x: rect.midX - s.width / 2.0,
             y: rect.midY - s.height / 2.0,
@@ -1032,21 +1041,14 @@ private final class NativeCardCanvasView: NSView {
         ]
         let nsText = text as NSString
         let textSize = nsText.size(withAttributes: attrs)
-        let cfg = NSImage.SymbolConfiguration(pointSize: iconSize, weight: .semibold)
-        let symbolImg = NSImage(systemSymbolName: icon, accessibilityDescription: nil)?.withSymbolConfiguration(cfg)
-        let iconW = symbolImg?.size.width ?? 0
-        let iconH = symbolImg?.size.height ?? 0
-        let gap: CGFloat = symbolImg == nil ? 0 : 3.5
+        let tinted = TBAppKitTheme.symbolImage(icon, pointSize: iconSize, weight: .semibold, color: color)
+        let iconW = tinted?.size.width ?? 0
+        let iconH = tinted?.size.height ?? 0
+        let gap: CGFloat = tinted == nil ? 0 : 3.5
         let totalW = iconW + gap + textSize.width
         let startX = rect.midX - totalW / 2.0
 
-        if let symbolImg {
-            let tinted = NSImage(size: symbolImg.size, flipped: false) { dst in
-                color.set()
-                symbolImg.draw(in: dst)
-                dst.fill(using: .sourceAtop)
-                return true
-            }
+        if let tinted {
             tinted.draw(in: NSRect(x: startX, y: rect.midY - iconH / 2.0, width: iconW, height: iconH))
         }
         nsText.draw(at: NSPoint(x: startX + iconW + gap, y: rect.midY - textSize.height / 2.0), withAttributes: attrs)

@@ -1,0 +1,15 @@
+[workspace]
+members = ["crates/tb-protocol", "crates/tb-core", "crates/thinkbook-cli", "crates/tb-sys", "crates/thinkbook-controld"]
+resolver = "3"
+
+[workspace.package]
+edition = "2024"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+libc = "0.2"
+thiserror = "2"
+tb-protocol = { path = "crates/tb-protocol" }
+tb-core = { path = "crates/tb-core" }
+tb-sys = { path = "crates/tb-sys" }
