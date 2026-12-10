@@ -16,7 +16,7 @@ Native macOS thermal & CPU/GPU coordination control for the **Lenovo ThinkBook 1
 
 ### Release History
 
-#### Latest (2026-12-10) — Pure AppKit UI, Rust Backend & 9955HX Advanced Tuning
+#### v2.1.0 (2026-12-10) — Pure AppKit UI, Rust Backend & 9955HX Advanced Tuning
 
 A major architecture and tuning overhaul focused on lower resource overhead, safer upgrades, and deeper Ryzen 9 9955HX control:
 
@@ -37,7 +37,7 @@ A major architecture and tuning overhaul focused on lower resource overhead, saf
   - `install-daemon.sh` verifies manifest hashes and supports split updates (`--ui-only`, `--backend-only`, `--with-ryzenadj`).
   - Added `scripts/rollback-swift-v2.sh` to restore the previous Swift v2 install independently, and `./scripts/verify-all.sh` for full end-to-end verification (tests, Clippy, AppKit linkage audit, manifest check, and live CLI interop).
 
-#### Previous (2026-12-09) — v2.0 Initial Public Release
+#### v2.0.0 (2026-12-09) — Initial Public Release
 
 The initial public release establishing the unified control stack for the ThinkBook 16p Gen 6:
 
@@ -175,7 +175,7 @@ Run Swift unit tests or a single suite with `./scripts/test.sh` (e.g., `./script
 
 ### 版本更新说明
 
-#### 最新版本（2026-12-10）— 纯 AppKit 控制台、Rust 后端与 9955HX 进阶调优
+#### v2.1.0（2026-12-10）— 纯 AppKit 控制台、Rust 后端与 9955HX 进阶调优
 
 围绕**更低资源占用、更深度 CPU 调优、更安全平滑的升级与回滚**完成的一次核心架构升级：
 
@@ -196,7 +196,7 @@ Run Swift unit tests or a single suite with `./scripts/test.sh` (e.g., `./script
   - `install-daemon.sh` 安装前自动校验清单哈希，支持 `--ui-only`、`--backend-only` 与 `--with-ryzenadj` 拆分更新。
   - 新增 `scripts/rollback-swift-v2.sh` 支持单独或整体回退至上一版 Swift v2 安装；新增 `./scripts/verify-all.sh` 一键完成测试、Clippy、纯 AppKit 链接审计、清单校验与实机 CLI 互通检查。
 
-#### 上个版本（2026-12-09）— v2.0 首个公开发布版
+#### v2.0.0（2026-12-09）— 首个公开发布版
 
 奠定 ThinkBook 16p Gen 6 一体化原生温控与协同调控体系的首个公开版本：
 
