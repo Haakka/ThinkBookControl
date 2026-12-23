@@ -330,4 +330,6 @@ Fmax 内置建议值：`eco` 4750 MHz、`office` 5000 MHz、`smart` 5250 MHz、`
 
 ## License / 许可证
 
-MIT — see [LICENSE](LICENSE). / 见 [LICENSE](LICENSE)。
+[MITNC-1.0](LICENSE) applies to original work by Haakka. Separately licensed files retain their own terms.
+
+Haakka 的原创部分适用 [MITNC-1.0](LICENSE)，另有许可声明的文件沿用各自条款。
